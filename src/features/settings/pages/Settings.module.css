@@ -1,0 +1,81 @@
+.page {
+     width: 100%;
+     max-width: 80rem;
+     margin-inline: auto;
+     padding: 2rem 1rem;
+}
+
+.title {
+     margin: 0;
+     font-size: 1.25rem;
+     font-weight: 600;
+     line-height: 1.75rem;
+}
+
+.content {
+     width: 100%;
+     max-width: 42rem;
+     margin-block-start: 2rem;
+}
+
+.settingsCard {
+     display: flex;
+     flex-direction: column;
+     gap: 1.5rem;
+     padding: clamp(1rem, 3vw, 1.5rem);
+     border: 1px solid var(--border);
+     border-radius: 1rem;
+     background: var(--card);
+     box-shadow: 0 8px 24px rgb(15 23 42 / 6%);
+}
+
+.field {
+     display: flex;
+     flex-direction: column;
+     gap: 0.5rem;
+}
+
+.label {
+     font-size: 0.875rem;
+     font-weight: 500;
+     line-height: 1.25rem;
+}
+
+:global([data-slot="select-trigger"]).languageSelect {
+     width: 100%;
+     max-width: 20rem;
+}
+
+.folderControls {
+     display: flex;
+     flex-wrap: wrap;
+     gap: 0.5rem;
+}
+
+.folderInput {
+     min-width: 0;
+     flex: 1 1 12rem;
+}
+
+.folderButton {
+     flex: 0 0 auto;
+}
+
+.error {
+     margin: 0;
+     color: var(--destructive);
+     font-size: 0.875rem;
+     line-height: 1.25rem;
+}
+
+@media (min-width: 40rem) {
+     .page {
+          padding-inline: 1.5rem;
+     }
+}
+
+@media (min-width: 64rem) {
+     .page {
+          padding-inline: 2rem;
+     }
+}

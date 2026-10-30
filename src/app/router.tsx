@@ -55,9 +55,8 @@ const router = createHashRouter([
                     index: true,
                     errorElement: <RouteErrorFallback />,
                     lazy: async () => {
-                         const { default: Component } = await import(
-                              "@/features/home/pages/Home"
-                         );
+                         const { default: Component } =
+                              await import("@/features/home/pages/Home");
                          return { Component };
                     },
                },
@@ -65,9 +64,8 @@ const router = createHashRouter([
                     path: "movies",
                     errorElement: <RouteErrorFallback />,
                     lazy: async () => {
-                         const { default: Component } = await import(
-                              "@/features/movies/pages/Movies"
-                         );
+                         const { default: Component } =
+                              await import("@/features/movies/pages/Movies");
                          return { Component };
                     },
                },
@@ -75,9 +73,8 @@ const router = createHashRouter([
                     path: "movies/:id",
                     errorElement: <RouteErrorFallback />,
                     lazy: async () => {
-                         const { default: Component } = await import(
-                              "@/features/movies/pages/MovieDetails"
-                         );
+                         const { default: Component } =
+                              await import("@/features/movies/pages/MovieDetails");
                          return { Component };
                     },
                },
@@ -85,19 +82,8 @@ const router = createHashRouter([
                     path: "search",
                     errorElement: <RouteErrorFallback />,
                     lazy: async () => {
-                         const { default: Component } = await import(
-                              "@/features/search/pages/Search"
-                         );
-                         return { Component };
-                    },
-               },
-               {
-                    path: "watchlist",
-                    errorElement: <RouteErrorFallback />,
-                    lazy: async () => {
-                         const { default: Component } = await import(
-                              "@/features/watchlist/pages/Watchlist"
-                         );
+                         const { default: Component } =
+                              await import("@/features/search/pages/Search");
                          return { Component };
                     },
                },
@@ -105,9 +91,8 @@ const router = createHashRouter([
                     path: "settings",
                     errorElement: <RouteErrorFallback />,
                     lazy: async () => {
-                         const { default: Component } = await import(
-                              "@/features/settings/pages/Settings"
-                         );
+                         const { default: Component } =
+                              await import("@/features/settings/pages/Settings");
                          return { Component };
                     },
                },
@@ -115,9 +100,8 @@ const router = createHashRouter([
                     path: "*",
                     errorElement: <RouteErrorFallback />,
                     lazy: async () => {
-                         const { default: Component } = await import(
-                              "@/features/not-found/pages/NotFound"
-                         );
+                         const { default: Component } =
+                              await import("@/features/not-found/pages/NotFound");
                          return { Component };
                     },
                },

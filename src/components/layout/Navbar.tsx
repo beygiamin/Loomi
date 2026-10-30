@@ -56,18 +56,6 @@ export function Navbar() {
                                         : "text-muted-foreground"
                               }`
                          }
-                         to="/watchlist"
-                    >
-                         {t("navigation.watchlist")}
-                    </NavLink>
-                    <NavLink
-                         className={({ isActive }) =>
-                              `rounded-md px-2 py-1.5 transition-colors hover:bg-muted hover:text-foreground sm:px-3 ${
-                                   isActive
-                                        ? "bg-accent text-accent-foreground"
-                                        : "text-muted-foreground"
-                              }`
-                         }
                          to="/settings"
                     >
                          {t("navigation.settings")}
