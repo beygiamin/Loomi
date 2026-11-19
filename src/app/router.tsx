@@ -13,7 +13,7 @@ function RouteLoadingFallback() {
      return (
           <div
                aria-live="polite"
-               className="flex min-h-48 items-center justify-center text-sm text-muted-foreground"
+               className="layout-loading-state"
                role="status"
           >
                {t("common.loadingPage")}
@@ -30,12 +30,12 @@ function RouteErrorFallback() {
      }, [error]);
 
      return (
-          <main className="flex min-h-svh flex-col items-center justify-center gap-4 bg-background p-6 text-foreground">
+          <main className="layout-error-screen">
                <h1 className="text-lg font-semibold">
                     {t("common.somethingWentWrong")}
                </h1>
                <button
-                    className="rounded-md border border-input bg-background px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+                    className="layout-error-action"
                     onClick={() => window.location.reload()}
                     type="button"
                >

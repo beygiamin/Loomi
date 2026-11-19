@@ -1,0 +1,21 @@
+@layer components {
+     .layout-container {
+          @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+     }
+
+     .layout-page {
+          @apply py-8;
+     }
+
+     .layout-loading-state {
+          @apply flex min-h-48 items-center justify-center text-sm text-muted-foreground;
+     }
+
+     .layout-error-screen {
+          @apply flex min-h-svh flex-col items-center justify-center gap-4 bg-background p-6 text-foreground;
+     }
+
+     .layout-error-action {
+          @apply rounded-md border border-input bg-background px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground;
+     }
+}

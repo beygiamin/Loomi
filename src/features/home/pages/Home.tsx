@@ -6,10 +6,8 @@ export default function Home() {
 
      return (
           <>
-               <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-                    <h1 className="text-xl font-semibold">
-                         {t("pages.home.title")}
-                    </h1>
+               <section className="layout-container layout-page">
+                    <h1 className="type-page-title">{t("pages.home.title")}</h1>
                </section>
                <MovieGrid />
           </>

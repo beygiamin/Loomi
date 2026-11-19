@@ -14,7 +14,7 @@ export function AppShell() {
                     {navigation.state === "loading" ? (
                          <div
                               aria-live="polite"
-                              className="flex min-h-48 items-center justify-center text-sm text-muted-foreground"
+                              className="layout-loading-state"
                               role="status"
                          >
                               {t("common.loadingPage")}

@@ -55,13 +55,13 @@ export default function Settings() {
      }
 
      return (
-          <section className={styles.page}>
-               <h1 className={styles.title}>{t("settings.title")}</h1>
+          <section className="layout-container layout-page">
+               <h1 className="type-page-title">{t("settings.title")}</h1>
                <div className={styles.content}>
                     <div className={styles.settingsCard}>
                          <div className={styles.field}>
                               <label
-                                   className={styles.label}
+                                   className="type-field-label"
                                    htmlFor="language"
                               >
                                    {t("settings.language.label")}
@@ -101,7 +101,7 @@ export default function Settings() {
                               {languageError && (
                                    <p
                                         aria-live="polite"
-                                        className={styles.error}
+                                        className="mt-2 type-error"
                                         id="language-error"
                                         role="alert"
                                    >
@@ -111,7 +111,7 @@ export default function Settings() {
                          </div>
                          <div className={styles.field}>
                               <label
-                                   className={styles.label}
+                                   className="type-field-label"
                                    htmlFor="media-folder"
                               >
                                    {t("settings.mediaFolder.label")}
@@ -140,7 +140,7 @@ export default function Settings() {
                               {error && (
                                    <p
                                         aria-live="polite"
-                                        className={styles.error}
+                                        className="mt-2 type-error"
                                         role="alert"
                                    >
                                         {error}

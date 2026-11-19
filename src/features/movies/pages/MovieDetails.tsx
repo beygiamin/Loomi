@@ -6,13 +6,12 @@ export default function MovieDetails() {
      const { t } = useTranslation();
 
      return (
-          <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-               <h1 className="text-xl font-semibold">
+          <section className="layout-container layout-page">
+               <h1 className="type-page-title">
                     {t("pages.movieDetails.title")}
                </h1>
                <p className="mt-4 text-sm text-muted-foreground">
-                    {t("pages.movieDetails.id")}{" "}
-                    <bdi dir="ltr">{id}</bdi>
+                    {t("pages.movieDetails.id")} <bdi dir="ltr">{id}</bdi>
                </p>
           </section>
      );
