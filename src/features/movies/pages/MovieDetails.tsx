@@ -6,7 +6,7 @@ export default function MovieDetails() {
      const { t } = useTranslation();
 
      return (
-          <section className="layout-container layout-page">
+          <section>
                <h1 className="type-page-title">
                     {t("pages.movieDetails.title")}
                </h1>

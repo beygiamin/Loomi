@@ -55,7 +55,7 @@ export default function Settings() {
      }
 
      return (
-          <section className="layout-container layout-page">
+          <section>
                <h1 className="type-page-title">{t("settings.title")}</h1>
                <div className={styles.content}>
                     <div className={styles.settingsCard}>

@@ -10,7 +10,7 @@ export function AppShell() {
      return (
           <div className="flex min-h-svh flex-col bg-background text-foreground">
                <Header />
-               <main className="flex-1">
+               <main className="layout-container layout-page flex-1">
                     {navigation.state === "loading" ? (
                          <div
                               aria-live="polite"

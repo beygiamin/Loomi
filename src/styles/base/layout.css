@@ -12,7 +12,7 @@
      }
 
      .layout-error-screen {
-          @apply flex min-h-svh flex-col items-center justify-center gap-4 bg-background p-6 text-foreground;
+          @apply fixed inset-0 flex flex-col items-center justify-center gap-4 bg-background p-6 text-foreground;
      }
 
      .layout-error-action {

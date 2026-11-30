@@ -5,11 +5,9 @@ export default function Home() {
      const { t } = useTranslation();
 
      return (
-          <>
-               <section className="layout-container layout-page">
-                    <h1 className="type-page-title">{t("pages.home.title")}</h1>
-               </section>
+          <section className="flex flex-col gap-8">
+               <h1 className="type-page-title">{t("pages.home.title")}</h1>
                <MovieGrid />
-          </>
+          </section>
      );
 }

@@ -30,7 +30,11 @@ function RouteErrorFallback() {
      }, [error]);
 
      return (
-          <main className="layout-error-screen">
+          <div
+               aria-live="assertive"
+               className="layout-error-screen"
+               role="alert"
+          >
                <h1 className="text-lg font-semibold">
                     {t("common.somethingWentWrong")}
                </h1>
@@ -41,7 +45,7 @@ function RouteErrorFallback() {
                >
                     {t("common.tryAgain")}
                </button>
-          </main>
+          </div>
      );
 }
 
