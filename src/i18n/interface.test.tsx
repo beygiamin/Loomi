@@ -1,9 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import {
-     MemoryRouter,
-     Route,
-     Routes,
-} from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ThemeContext } from "@/app/providers/theme-context";
 import { Navbar } from "@/components/layout/Navbar";
@@ -12,7 +8,6 @@ import MovieDetails from "@/features/movies/pages/MovieDetails";
 import Movies from "@/features/movies/pages/Movies";
 import NotFound from "@/features/not-found/pages/NotFound";
 import Search from "@/features/search/pages/Search";
-import Watchlist from "@/features/watchlist/pages/Watchlist";
 import { changeAppLanguage, DEFAULT_LOCALE } from "./index";
 
 const localizedPages = [
@@ -35,12 +30,6 @@ const localizedPages = [
           title: "جستجو",
           englishTitle: "Search",
           element: <Search />,
-     },
-     {
-          path: "/watchlist",
-          title: "فهرست تماشا",
-          englishTitle: "Watchlist",
-          element: <Watchlist />,
      },
      {
           path: "*",
@@ -80,9 +69,7 @@ describe("localized MVP interface", () => {
           expect(screen.getByRole("link", { name: "Home" })).toBeTruthy();
           expect(screen.getByRole("link", { name: "Movies" })).toBeTruthy();
           expect(screen.getByRole("link", { name: "Search" })).toBeTruthy();
-          expect(
-               screen.getByRole("link", { name: "Watchlist" }),
-          ).toBeTruthy();
+          expect(screen.getByRole("link", { name: "Watchlist" })).toBeTruthy();
           expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy();
      });
 

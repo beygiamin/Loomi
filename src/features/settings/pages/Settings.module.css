@@ -1,0 +1,36 @@
+@reference "../../../styles/index.css";
+
+.content {
+     @apply mt-8 w-full max-w-2xl;
+}
+
+.settingsCard {
+     @apply flex flex-col gap-6 rounded-2xl border border-border bg-card p-4 shadow-sm;
+}
+
+.field {
+     @apply flex flex-col gap-2;
+}
+
+:global([data-slot="select-trigger"]).languageSelect {
+     @apply mt-2 w-full max-w-xs;
+}
+
+.folderControls {
+     @apply mt-2 flex flex-wrap gap-2;
+}
+
+.folderInput {
+     @apply min-w-0 flex-1;
+     flex-basis: 12rem;
+}
+
+.folderButton {
+     @apply shrink-0;
+}
+
+@media (min-width: 40rem) {
+     .settingsCard {
+          @apply p-6;
+     }
+}

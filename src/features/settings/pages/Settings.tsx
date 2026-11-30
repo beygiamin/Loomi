@@ -4,6 +4,7 @@ import { FolderOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button/Button";
 import { Input } from "@/components/ui/Input";
+import styles from "./Settings.module.css";
 import {
      Select,
      SelectContent,
@@ -54,92 +55,99 @@ export default function Settings() {
      }
 
      return (
-          <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-               <h1 className="text-xl font-semibold">{t("settings.title")}</h1>
-               <div className="mt-8 max-w-2xl">
-                    <div className="mb-8">
-                         <label
-                              className="text-sm font-medium"
-                              htmlFor="language"
-                         >
-                              {t("settings.language.label")}
-                         </label>
-                         <Select
-                              items={languages}
-                              onValueChange={value => {
-                                   if (value === "en" || value === "fa") {
-                                        void selectLanguage(value);
-                                   }
-                              }}
-                              value={locale}
-                         >
-                              <SelectTrigger
-                                   aria-describedby={
-                                        languageError
-                                             ? "language-error"
-                                             : undefined
-                                   }
-                                   aria-invalid={Boolean(languageError)}
-                                   className="mt-2 w-full max-w-xs"
-                                   id="language"
+          <section>
+               <h1 className="type-page-title">{t("settings.title")}</h1>
+               <div className={styles.content}>
+                    <div className={styles.settingsCard}>
+                         <div className={styles.field}>
+                              <label
+                                   className="type-field-label"
+                                   htmlFor="language"
                               >
-                                   <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent align="start">
-                                   {languages.map(language => (
-                                        <SelectItem
-                                             key={language.value}
-                                             value={language.value}
-                                        >
-                                             {language.label}
-                                        </SelectItem>
-                                   ))}
-                              </SelectContent>
-                         </Select>
-                         {languageError && (
-                              <p
-                                   aria-live="polite"
-                                   className="mt-2 text-sm text-destructive"
-                                   id="language-error"
-                                   role="alert"
+                                   {t("settings.language.label")}
+                              </label>
+                              <Select
+                                   items={languages}
+                                   onValueChange={value => {
+                                        if (value === "en" || value === "fa") {
+                                             void selectLanguage(value);
+                                        }
+                                   }}
+                                   value={locale}
                               >
-                                   {languageError}
-                              </p>
-                         )}
+                                   <SelectTrigger
+                                        aria-describedby={
+                                             languageError
+                                                  ? "language-error"
+                                                  : undefined
+                                        }
+                                        aria-invalid={Boolean(languageError)}
+                                        className={styles.languageSelect}
+                                        id="language"
+                                   >
+                                        <SelectValue />
+                                   </SelectTrigger>
+                                   <SelectContent align="start">
+                                        {languages.map(language => (
+                                             <SelectItem
+                                                  key={language.value}
+                                                  value={language.value}
+                                             >
+                                                  {language.label}
+                                             </SelectItem>
+                                        ))}
+                                   </SelectContent>
+                              </Select>
+                              {languageError && (
+                                   <p
+                                        aria-live="polite"
+                                        className="mt-2 type-error"
+                                        id="language-error"
+                                        role="alert"
+                                   >
+                                        {languageError}
+                                   </p>
+                              )}
+                         </div>
+                         <div className={styles.field}>
+                              <label
+                                   className="type-field-label"
+                                   htmlFor="media-folder"
+                              >
+                                   {t("settings.mediaFolder.label")}
+                              </label>
+                              <div className={styles.folderControls}>
+                                   <Input
+                                        className={styles.folderInput}
+                                        dir={folderPath ? "ltr" : undefined}
+                                        id="media-folder"
+                                        placeholder={t(
+                                             "settings.mediaFolder.empty",
+                                        )}
+                                        readOnly
+                                        value={folderPath}
+                                   />
+                                   <Button
+                                        className={styles.folderButton}
+                                        onClick={selectFolder}
+                                        type="button"
+                                        variant="outline"
+                                   >
+                                        <FolderOpen data-icon="inline-start" />
+                                        {t("settings.mediaFolder.select")}
+                                   </Button>
+                              </div>
+                              {error && (
+                                   <p
+                                        aria-live="polite"
+                                        className="mt-2 type-error"
+                                        role="alert"
+                                   >
+                                        {error}
+                                   </p>
+                              )}
+                         </div>
                     </div>
-                    <label
-                         className="text-sm font-medium"
-                         htmlFor="media-folder"
-                    >
-                         {t("settings.mediaFolder.label")}
-                    </label>
-                    <div className="mt-2 flex gap-2">
-                         <Input
-                              className="flex-1"
-                              dir={folderPath ? "ltr" : undefined}
-                              id="media-folder"
-                              placeholder={t("settings.mediaFolder.empty")}
-                              readOnly
-                              value={folderPath}
-                         />
-                         <Button
-                              onClick={selectFolder}
-                              type="button"
-                              variant="outline"
-                         >
-                              <FolderOpen data-icon="inline-start" />
-                              {t("settings.mediaFolder.select")}
-                         </Button>
-                    </div>
-                    {error && (
-                         <p
-                              aria-live="polite"
-                              className="mt-2 text-sm text-destructive"
-                              role="alert"
-                         >
-                              {error}
-                         </p>
-                    )}
                </div>
           </section>
      );

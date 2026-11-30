@@ -21,3 +21,67 @@
           font-family: "JetBrains Mono Variable", monospace;
      }
 }
+
+@layer components {
+     .type-display {
+          @apply font-heading text-display-xl-mobile;
+     }
+
+     .type-page-title {
+          @apply font-heading text-headline-lg-mobile font-semibold;
+     }
+
+     .type-section-title {
+          @apply font-heading text-headline-md font-semibold;
+     }
+
+     .type-card-title {
+          @apply font-heading text-headline-sm font-semibold;
+     }
+
+     .type-body-large {
+          @apply font-body text-body-lg;
+     }
+
+     .type-body {
+          @apply font-body text-body-md;
+     }
+
+     .type-body-small {
+          @apply font-body text-body-sm;
+     }
+
+     .type-field-label {
+          @apply font-body text-label-lg font-medium;
+     }
+
+     .type-field-hint {
+          @apply font-body text-body-sm text-muted-foreground;
+     }
+
+     .type-caption {
+          @apply font-body text-label-md text-muted-foreground;
+     }
+
+     .type-overline {
+          @apply font-body text-label-sm font-semibold uppercase text-muted-foreground;
+     }
+
+     .type-metadata {
+          @apply font-mono text-label-md text-muted-foreground;
+     }
+
+     .type-error {
+          @apply font-body text-body-sm text-destructive;
+     }
+}
+
+@media (min-width: 48rem) {
+     .type-display {
+          @apply text-display-xl;
+     }
+
+     .type-page-title {
+          @apply text-headline-lg;
+     }
+}

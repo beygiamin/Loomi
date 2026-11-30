@@ -5,6 +5,7 @@
 @import "@fontsource-variable/space-grotesk";
 @import "@fontsource-variable/manrope";
 @import "./base/reset.css";
+@import "./base/layout.css";
 @import "./base/typography.css";
 @import "./themes/variables.css";
 @import "./themes/light.css";
