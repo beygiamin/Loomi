@@ -51,9 +51,14 @@
                "changeError": "Unable to save the language preference."
           },
           "mediaFolder": {
-               "label": "Media folder",
+               "label": "Media folders",
                "empty": "No folder selected",
                "select": "Select folder",
+               "loading": "Loading saved folders...",
+               "selectedRoots": "Selected media folders",
+               "remove": "Remove {{path}} from selected folders",
+               "storageError": "Local library storage is unavailable. Your saved data has not been reset.",
+               "retry": "Retry storage",
                "error": "Unable to open the folder picker. Please try again."
           }
      },

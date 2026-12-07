@@ -1,4 +1,7 @@
-mod movie;
-pub mod movie_type;
+//! Film identities and path-specific local movie file records.
 
-pub use movie::Movie;
+mod film;
+mod movie_file;
+
+pub use film::Movie;
+pub use movie_file::{FileStatus, MovieFile};
