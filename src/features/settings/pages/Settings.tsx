@@ -12,6 +12,7 @@ import {
      SelectTrigger,
      SelectValue,
 } from "@/components/ui/Select";
+import { useLibrary } from "@/features/movies/LibraryProvider";
 import { changeAppLanguage, type Locale } from "@/i18n";
 
 type LibraryRoot = {
@@ -21,6 +22,7 @@ type LibraryRoot = {
 
 export default function Settings() {
      const { t, i18n } = useTranslation();
+     const { isScanning, scanError, scanLibrary, scanSummary } = useLibrary();
      const [roots, setRoots] = useState<LibraryRoot[]>([]);
      const [isLoadingRoots, setIsLoadingRoots] = useState(true);
      const [isUpdatingRoots, setIsUpdatingRoots] = useState(false);
@@ -80,6 +82,7 @@ export default function Settings() {
                          path: selection,
                     });
                     await loadRoots();
+                    await scanLibrary();
                } catch (error) {
                     console.error("Unable to save selected media folder:", error);
                     setStorageError(
@@ -115,6 +118,7 @@ export default function Settings() {
           try {
                await invoke("retry_library_storage");
                await loadRoots();
+               await scanLibrary();
           } catch (error) {
                console.error("Unable to initialize local library storage:", error);
                setStorageError(
@@ -203,6 +207,7 @@ export default function Settings() {
                                         disabled={
                                              isLoadingRoots ||
                                              isUpdatingRoots ||
+                                             isScanning ||
                                              Boolean(storageError)
                                         }
                                         onClick={selectFolder}
@@ -239,6 +244,39 @@ export default function Settings() {
                                         </Button>
                                    </div>
                               )}
+                              {scanError && (
+                                   <p
+                                        aria-live="assertive"
+                                        className="mt-2 type-error"
+                                        role="alert"
+                                   >
+                                        {t("settings.mediaFolder.scanError")}{" "}
+                                        {scanError}
+                                   </p>
+                              )}
+                              {scanSummary && scanSummary.errorCount > 0 && (
+                                   <div
+                                        aria-live="polite"
+                                        className="mt-2 text-sm text-muted-foreground"
+                                        role="status"
+                                   >
+                                        <p>
+                                             {t(
+                                                  "settings.mediaFolder.scanPartialError",
+                                                  {
+                                                       count: scanSummary.errorCount,
+                                                  },
+                                             )}
+                                        </p>
+                                        <ul className="mt-1 flex flex-col gap-1">
+                                             {scanSummary.errors.map(error => (
+                                                  <li dir="ltr" key={error}>
+                                                       {error}
+                                                  </li>
+                                             ))}
+                                        </ul>
+                                   </div>
+                              )}
                               {isLoadingRoots ? (
                                    <p aria-live="polite" role="status">
                                         {t("settings.mediaFolder.loading")}
@@ -265,6 +303,7 @@ export default function Settings() {
                                                        )}
                                                         disabled={
                                                              isUpdatingRoots ||
+                                                             isScanning ||
                                                              Boolean(storageError)
                                                         }
                                                        onClick={() =>

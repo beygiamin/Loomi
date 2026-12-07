@@ -1,8 +1,10 @@
 mod library;
 pub mod movie;
 
-use library::{FileStatus, LibraryRoot, LibraryState, MovieFile};
+use crate::movie::open_movie_file as validate_and_open_movie_file;
+use library::{FileStatus, LibraryRoot, LibraryState, MovieFile, ScanSummary};
 use tauri::{Manager, State};
+use tauri_plugin_opener::OpenerExt;
 
 #[tauri::command]
 fn list_library_roots(state: State<'_, LibraryState>) -> Result<Vec<LibraryRoot>, String> {
@@ -22,6 +24,45 @@ fn remove_library_root(path: String, state: State<'_, LibraryState>) -> Result<(
 #[tauri::command]
 fn list_movie_files(state: State<'_, LibraryState>) -> Result<Vec<MovieFile>, String> {
     state.list_movie_files().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+async fn scan_library(app: tauri::AppHandle) -> Result<ScanSummary, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<LibraryState>()
+            .scan_movie_files()
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| format!("The library scan task failed: {error}"))?
+}
+
+#[tauri::command]
+fn open_movie_file(
+    path: String,
+    app: tauri::AppHandle,
+    state: State<'_, LibraryState>,
+) -> Result<(), String> {
+    match validate_and_open_movie_file(&path, |path| {
+        app.opener()
+            .open_path(path.to_owned(), None::<String>)
+            .map_err(|error| error.to_string())
+    }) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            if error.confirms_unavailable() {
+                if let Err(persist_error) =
+                    state.set_movie_file_availability(&path, FileStatus::Missing)
+                {
+                    return Err(format!(
+                        "{error} The library availability could not be updated: {persist_error}"
+                    ));
+                }
+            }
+
+            Err(error.to_string())
+        }
+    }
 }
 
 #[tauri::command]
@@ -66,6 +107,8 @@ pub fn run() {
             add_library_root,
             remove_library_root,
             list_movie_files,
+            scan_library,
+            open_movie_file,
             upsert_movie_file,
             retry_library_storage
         ])

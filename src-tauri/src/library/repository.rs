@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::movie::{FileStatus, MovieFile};
 
-use super::{error::LibraryError, path::normalized_path};
+use super::{error::LibraryError, path::normalized_path, scanner::ScanOutcome};
 
 const SCHEMA_VERSION: i64 = 1;
 const INITIAL_SCHEMA: &str = include_str!("migrations/001_initial.sql");
@@ -92,48 +92,66 @@ impl LibraryRepository {
         Ok(files)
     }
 
+    pub fn set_movie_file_availability(
+        &self,
+        path: &Path,
+        availability: FileStatus,
+    ) -> Result<(), LibraryError> {
+        let (_, key) = normalized_path(path)?;
+        self.connection.execute(
+            "UPDATE movie_files SET availability = ?1 WHERE path_key = ?2",
+            params![availability.as_database_value(), key],
+        )?;
+        Ok(())
+    }
+
     pub fn upsert_movie_file(
         &self,
         path: &Path,
         file_size_bytes: Option<u64>,
         availability: FileStatus,
     ) -> Result<MovieFile, LibraryError> {
-        let (normalized, key) = normalized_path(path)?;
-        let filename = PathBuf::from(&normalized)
-            .file_name()
-            .and_then(|name| name.to_str())
-            .ok_or(LibraryError::MissingFileName)?
-            .to_owned();
-        let file_size_bytes = file_size_bytes
-            .map(i64::try_from)
-            .transpose()
-            .map_err(|_| LibraryError::FileSizeOutOfRange)?;
+        upsert_movie_file_in(&self.connection, path, file_size_bytes, availability)
+    }
 
-        self.connection.execute(
-            "INSERT INTO movie_files
-                (path, path_key, filename, file_size_bytes, availability)
-             VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT(path_key) DO UPDATE SET
-                filename = excluded.filename,
-                file_size_bytes = excluded.file_size_bytes,
-                availability = excluded.availability",
-            params![
-                normalized,
-                key,
-                filename,
-                file_size_bytes,
-                availability.as_database_value()
-            ],
-        )?;
+    pub fn apply_scan(&mut self, scan: &ScanOutcome) -> Result<usize, LibraryError> {
+        let transaction = self.connection.transaction()?;
 
-        self.connection
-            .query_row(
-                "SELECT id, path, filename, file_size_bytes, availability
-                 FROM movie_files WHERE path_key = ?1",
-                [key],
-                movie_file_from_row,
-            )
-            .map_err(Into::into)
+        for file in &scan.files {
+            upsert_movie_file_in(
+                &transaction,
+                Path::new(&file.path),
+                Some(file.file_size_bytes),
+                FileStatus::Available,
+            )?;
+        }
+
+        let existing_path_keys = {
+            let mut statement = transaction.prepare("SELECT path_key FROM movie_files")?;
+            let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
+            rows.collect::<Result<Vec<_>, _>>()?
+        };
+        let mut files_marked_missing = 0;
+
+        for path_key in existing_path_keys {
+            if scan.seen_path_keys.contains(&path_key)
+                || !scan
+                    .completed_root_keys
+                    .iter()
+                    .any(|root_key| path_key_is_within_root(&path_key, root_key))
+            {
+                continue;
+            }
+
+            files_marked_missing += transaction.execute(
+                "UPDATE movie_files SET availability = 'missing'
+                 WHERE path_key = ?1 AND availability != 'missing'",
+                [path_key],
+            )?;
+        }
+
+        transaction.commit()?;
+        Ok(files_marked_missing)
     }
 
     #[cfg(test)]
@@ -142,6 +160,63 @@ impl LibraryRepository {
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(Into::into)
     }
+}
+
+fn upsert_movie_file_in(
+    connection: &Connection,
+    path: &Path,
+    file_size_bytes: Option<u64>,
+    availability: FileStatus,
+) -> Result<MovieFile, LibraryError> {
+    let (normalized, key) = normalized_path(path)?;
+    let filename = PathBuf::from(&normalized)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or(LibraryError::MissingFileName)?
+        .to_owned();
+    let file_size_bytes = file_size_bytes
+        .map(i64::try_from)
+        .transpose()
+        .map_err(|_| LibraryError::FileSizeOutOfRange)?;
+
+    connection.execute(
+        "INSERT INTO movie_files
+            (path, path_key, filename, file_size_bytes, availability)
+         VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(path_key) DO UPDATE SET
+            filename = excluded.filename,
+            file_size_bytes = excluded.file_size_bytes,
+            availability = excluded.availability",
+        params![
+            normalized,
+            key,
+            filename,
+            file_size_bytes,
+            availability.as_database_value()
+        ],
+    )?;
+
+    connection
+        .query_row(
+            "SELECT id, path, filename, file_size_bytes, availability
+             FROM movie_files WHERE path_key = ?1",
+            [key],
+            movie_file_from_row,
+        )
+        .map_err(Into::into)
+}
+
+fn path_key_is_within_root(path_key: &str, root_key: &str) -> bool {
+    if path_key == root_key {
+        return true;
+    }
+
+    let root_prefix = format!(
+        "{}{}",
+        root_key.trim_end_matches(std::path::MAIN_SEPARATOR),
+        std::path::MAIN_SEPARATOR
+    );
+    path_key.starts_with(&root_prefix)
 }
 
 fn migrate(connection: &mut Connection) -> Result<(), LibraryError> {
@@ -273,6 +348,40 @@ mod tests {
         assert_eq!(second.availability, FileStatus::Missing);
         assert_ne!(second.id, distinct.id);
         assert_eq!(repository.list_movie_files().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn scan_marks_absent_files_missing_only_for_completed_roots() {
+        let directory = tempdir().unwrap();
+        let database_path = database_path(directory.path());
+        let root_path = directory.path().join("movies");
+        fs::create_dir(&root_path).unwrap();
+        let existing_path = root_path.join("Movie.mkv");
+        fs::write(&existing_path, b"movie").unwrap();
+        let mut repository = LibraryRepository::open(&database_path).unwrap();
+        repository.add_root(&root_path).unwrap();
+        let scanned = super::super::scanner::scan_roots(&repository.list_roots().unwrap());
+        let marked_missing = repository.apply_scan(&scanned).unwrap();
+        assert_eq!(marked_missing, 0);
+
+        fs::remove_file(&existing_path).unwrap();
+        let incomplete = super::super::scanner::ScanOutcome {
+            roots_total: 1,
+            ..super::super::scanner::ScanOutcome::default()
+        };
+        repository.apply_scan(&incomplete).unwrap();
+        assert_eq!(
+            repository.list_movie_files().unwrap()[0].availability,
+            FileStatus::Available
+        );
+
+        let completed = super::super::scanner::scan_roots(&repository.list_roots().unwrap());
+        let marked_missing = repository.apply_scan(&completed).unwrap();
+        assert_eq!(marked_missing, 1);
+        assert_eq!(
+            repository.list_movie_files().unwrap()[0].availability,
+            FileStatus::Missing
+        );
     }
 
     #[test]

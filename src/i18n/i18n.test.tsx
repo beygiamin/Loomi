@@ -6,8 +6,9 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createInstance, type Resource } from "i18next";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Settings from "@/features/settings/pages/Settings";
+import { LibraryProvider } from "@/features/movies/LibraryProvider";
 import {
      changeAppLanguage,
      DEFAULT_LOCALE,
@@ -15,8 +16,16 @@ import {
      resolveInitialLocale,
 } from "./index";
 
+const { invokeMock } = vi.hoisted(() => ({
+     invokeMock: vi.fn(async () => []),
+}));
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
+
 describe("i18n configuration", () => {
      beforeEach(async () => {
+          invokeMock.mockReset();
+          invokeMock.mockResolvedValue([]);
           await changeAppLanguage(DEFAULT_LOCALE);
           localStorage.removeItem(LOCALE_STORAGE_KEY);
      });
@@ -37,7 +46,11 @@ describe("i18n configuration", () => {
 
      it("updates translations and document direction and persists language changes", async () => {
           const user = userEvent.setup();
-          render(<Settings />);
+          render(
+               <LibraryProvider>
+                    <Settings />
+               </LibraryProvider>,
+          );
 
           expect(
                screen.getByRole("heading", { name: "Settings" }),

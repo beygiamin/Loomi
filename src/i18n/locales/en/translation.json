@@ -22,14 +22,49 @@
      },
      "pages": {
           "home": {
-               "title": "Home"
+               "title": "Home",
+               "loading": "Loading your local library...",
+               "loadError": "Unable to load your local library.",
+               "librarySummary": "Your library contains {{count}} movie files.",
+               "availableSummary": "{{count}} files are currently available.",
+               "scanning": "Scanning your selected folders...",
+               "browseMovies": "Browse movies"
           },
           "movies": {
-               "title": "Movies"
+               "title": "Movies",
+               "loading": "Loading movie files...",
+               "loadError": "Unable to load movie files.",
+               "launchError": "Unable to open this movie.",
+               "scanError": "Unable to scan your selected folders.",
+               "scanSummary": "Scanned {{rootsScanned}} of {{rootsTotal}} folders: found {{filesDiscovered}} movie files and marked {{filesMarkedMissing}} unavailable.",
+               "scanPartialError": "{{count}} scan issue(s) occurred. Existing entries in incompletely scanned folders were kept.",
+               "empty": "No movie files are indexed yet. Select a folder in Settings to get started.",
+               "fileList": "Movie files",
+               "search": "Search by filename",
+               "searchPlaceholder": "Search movie filenames",
+               "noSearchResults": "No movie files match your search.",
+               "rescan": "Scan library",
+               "scanning": "Scanning...",
+               "open": "Open",
+               "opening": "Opening...",
+               "availability": {
+                    "available": "Available",
+                    "missing": "Unavailable",
+                    "unknown": "Availability unknown"
+               }
           },
           "movieDetails": {
-               "title": "Movie details",
-               "id": "Movie ID:"
+               "title": "Movie file details",
+               "backToMovies": "Back to movies",
+               "path": "File path",
+               "fileSize": "File size",
+               "unknownFileSize": "Unknown",
+               "bytes": {
+                    "one": "{{count}} byte",
+                    "other": "{{count}} bytes"
+               },
+               "availability": "Availability",
+               "notFound": "This movie file is no longer in the library."
           },
           "search": {
                "title": "Search"
@@ -59,10 +94,9 @@
                "remove": "Remove {{path}} from selected folders",
                "storageError": "Local library storage is unavailable. Your saved data has not been reset.",
                "retry": "Retry storage",
-               "error": "Unable to open the folder picker. Please try again."
+               "error": "Unable to open the folder picker. Please try again.",
+               "scanError": "The folder was saved, but its files could not be scanned.",
+               "scanPartialError": "{{count}} issue(s) occurred while scanning folders."
           }
-     },
-     "movieGrid": {
-          "emptyLabel": "Empty movie grid"
      }
 }

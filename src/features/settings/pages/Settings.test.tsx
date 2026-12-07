@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: openMock }));
 
 import Settings from "./Settings";
+import { LibraryProvider } from "@/features/movies/LibraryProvider";
 
 describe("Settings media folders", () => {
      beforeEach(() => {
@@ -27,7 +28,11 @@ describe("Settings media folders", () => {
      it("loads saved folders from the persistent library", async () => {
           invokeMock.mockResolvedValue([{ id: 1, path: "/media/movies" }]);
 
-          render(<Settings />);
+          render(
+               <LibraryProvider>
+                    <Settings />
+               </LibraryProvider>,
+          );
 
           expect(await screen.findByText("/media/movies")).toBeTruthy();
           expect(invokeMock).toHaveBeenCalledWith("list_library_roots");
@@ -37,15 +42,25 @@ describe("Settings media folders", () => {
           invokeMock.mockResolvedValue([]);
           openMock.mockResolvedValue("/media/movies");
 
-          render(<Settings />);
-          await screen.findByRole("button", { name: "Select folder" });
+          render(
+               <LibraryProvider>
+                    <Settings />
+               </LibraryProvider>,
+          );
+          const selectFolderButton = await screen.findByRole("button", {
+               name: "Select folder",
+          });
+          await waitFor(() => {
+               expect(selectFolderButton.hasAttribute("disabled")).toBe(false);
+          });
           await userEvent.click(
-               screen.getByRole("button", { name: "Select folder" }),
+               selectFolderButton,
           );
 
           expect(invokeMock).toHaveBeenCalledWith("add_library_root", {
                path: "/media/movies",
           });
+          expect(invokeMock).toHaveBeenCalledWith("scan_library");
      });
 
      it("does not show an empty-library state when storage initialization fails", async () => {
@@ -58,7 +73,11 @@ describe("Settings media folders", () => {
                return [];
           });
 
-          render(<Settings />);
+          render(
+               <LibraryProvider>
+                    <Settings />
+               </LibraryProvider>,
+          );
 
           expect(
                await screen.findByText(/database unavailable/),

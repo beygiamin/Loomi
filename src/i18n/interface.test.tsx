@@ -1,14 +1,47 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeContext } from "@/app/providers/theme-context";
 import { Navbar } from "@/components/layout/Navbar";
+import { LibraryProvider } from "@/features/movies/LibraryProvider";
 import Home from "@/features/home/pages/Home";
 import MovieDetails from "@/features/movies/pages/MovieDetails";
 import Movies from "@/features/movies/pages/Movies";
 import NotFound from "@/features/not-found/pages/NotFound";
 import Search from "@/features/search/pages/Search";
 import { changeAppLanguage, DEFAULT_LOCALE } from "./index";
+
+const { invokeMock } = vi.hoisted(() => ({
+     invokeMock: vi.fn(async (command: string) => {
+          if (command === "scan_library") {
+               return {
+                    rootsTotal: 1,
+                    rootsScanned: 1,
+                    filesDiscovered: 1,
+                    filesMarkedMissing: 0,
+                    errorCount: 0,
+                    errors: [],
+               };
+          }
+
+          if (command === "list_movie_files") {
+               return [
+                    {
+                         id: 42,
+                         path: "/media/Example.mkv",
+                         filename: "Example.mkv",
+                         fileSizeBytes: 100,
+                         availability: "available",
+                    },
+               ];
+          }
+
+          return [];
+     }),
+}));
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 const localizedPages = [
      { path: "/", title: "خانه", englishTitle: "Home", element: <Home /> },
@@ -20,8 +53,8 @@ const localizedPages = [
      },
      {
           path: "/movies/:id",
-          title: "جزئیات فیلم",
-          englishTitle: "Movie details",
+          title: "جزئیات فایل فیلم",
+          englishTitle: "Movie file details",
           element: <MovieDetails />,
           initialEntry: "/movies/42",
      },
@@ -41,6 +74,22 @@ const localizedPages = [
 ];
 
 describe("localized MVP interface", () => {
+     function renderPage(
+          path: string,
+          initialEntry: string | undefined,
+          element: ReactNode,
+     ) {
+          render(
+               <LibraryProvider>
+                    <MemoryRouter initialEntries={[initialEntry ?? path]}>
+                         <Routes>
+                              <Route path={path} element={element} />
+                         </Routes>
+                    </MemoryRouter>
+               </LibraryProvider>,
+          );
+     }
+
      beforeEach(async () => {
           await changeAppLanguage(DEFAULT_LOCALE);
      });
@@ -102,22 +151,14 @@ describe("localized MVP interface", () => {
           "translates the page at $path and preserves dynamic identifiers",
           async ({ path, initialEntry, title, element }) => {
                await changeAppLanguage("fa");
-               render(
-                    <MemoryRouter initialEntries={[initialEntry ?? path]}>
-                         <Routes>
-                              <Route path={path} element={element} />
-                         </Routes>
-                    </MemoryRouter>,
-               );
+               renderPage(path, initialEntry, element);
 
                expect(
                     screen.getByRole("heading", { name: title }),
                ).toBeTruthy();
 
                if (path === "/movies/:id") {
-                    expect(screen.getByText("42").getAttribute("dir")).toBe(
-                         "ltr",
-                    );
+                    expect(await screen.findByText("Example.mkv")).toBeTruthy();
                }
           },
      );
@@ -126,22 +167,14 @@ describe("localized MVP interface", () => {
           "shows the English page title at $path",
           async ({ path, initialEntry, englishTitle, element }) => {
                await changeAppLanguage("en");
-               render(
-                    <MemoryRouter initialEntries={[initialEntry ?? path]}>
-                         <Routes>
-                              <Route path={path} element={element} />
-                         </Routes>
-                    </MemoryRouter>,
-               );
+               renderPage(path, initialEntry, element);
 
                expect(
                     screen.getByRole("heading", { name: englishTitle }),
                ).toBeTruthy();
 
                if (path === "/movies/:id") {
-                    expect(screen.getByText("42").getAttribute("dir")).toBe(
-                         "ltr",
-                    );
+                    expect(await screen.findByText("Example.mkv")).toBeTruthy();
                }
           },
      );
