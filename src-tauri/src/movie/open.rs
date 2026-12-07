@@ -1,0 +1,123 @@
+use std::{fs, io::ErrorKind, path::Path};
+
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub(crate) enum MovieOpenError {
+    #[error(
+        "Movie file '{path}' is unavailable because it no longer exists. Check whether it was moved or deleted."
+    )]
+    Missing { path: String },
+    #[error(
+        "Movie file '{path}' is unavailable because the path is not a file. Select a movie file instead of a folder."
+    )]
+    NotAFile { path: String },
+    #[error(
+        "Unable to access movie file '{path}': {source}. Check the file permissions and storage availability."
+    )]
+    Access {
+        path: String,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error(
+        "Unable to launch movie file '{path}' with the system's default application: {message}. Check that a default player is configured for this file type."
+    )]
+    Launch { path: String, message: String },
+}
+
+impl MovieOpenError {
+    pub(crate) fn confirms_unavailable(&self) -> bool {
+        matches!(self, Self::Missing { .. } | Self::NotAFile { .. })
+    }
+}
+
+pub(crate) fn open_movie_file(
+    path: &str,
+    open: impl FnOnce(&str) -> Result<(), String>,
+) -> Result<(), MovieOpenError> {
+    match fs::metadata(Path::new(path)) {
+        Ok(metadata) if metadata.is_file() => {}
+        Ok(_) => {
+            return Err(MovieOpenError::NotAFile {
+                path: path.to_owned(),
+            });
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            return Err(MovieOpenError::Missing {
+                path: path.to_owned(),
+            });
+        }
+        Err(error) => {
+            return Err(MovieOpenError::Access {
+                path: path.to_owned(),
+                source: error,
+            });
+        }
+    }
+
+    open(path).map_err(|message| MovieOpenError::Launch {
+        path: path.to_owned(),
+        message,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{cell::Cell, fs};
+
+    use tempfile::tempdir;
+
+    use super::*;
+
+    #[test]
+    fn available_files_are_passed_to_the_external_opener() {
+        let directory = tempdir().unwrap();
+        let path = directory.path().join("movie.mkv");
+        fs::write(&path, b"movie").unwrap();
+        let expected_path = path.to_str().unwrap();
+        let opened_path = Cell::new(None);
+
+        open_movie_file(expected_path, |path| {
+            opened_path.set(Some(path.to_owned()));
+            Ok(())
+        })
+        .unwrap();
+
+        assert_eq!(opened_path.take().as_deref(), Some(expected_path));
+    }
+
+    #[test]
+    fn unavailable_files_are_not_passed_to_the_external_opener() {
+        let directory = tempdir().unwrap();
+        let missing_path = directory.path().join("missing.mkv");
+        let opener_called = Cell::new(false);
+
+        let error = open_movie_file(missing_path.to_str().unwrap(), |_| {
+            opener_called.set(true);
+            Ok(())
+        })
+        .unwrap_err();
+
+        assert!(error.confirms_unavailable());
+        assert!(error.to_string().contains("moved or deleted"));
+        assert!(!opener_called.get());
+    }
+
+    #[test]
+    fn launch_errors_are_returned_with_actionable_context() {
+        let directory = tempdir().unwrap();
+        let path = directory.path().join("movie.mkv");
+        fs::write(&path, b"movie").unwrap();
+
+        let error = open_movie_file(path.to_str().unwrap(), |_| {
+            Err("simulated operating system error".to_owned())
+        })
+        .unwrap_err();
+
+        let message = error.to_string();
+        assert!(message.contains("system's default application"));
+        assert!(message.contains("simulated operating system error"));
+        assert!(message.contains("default player is configured"));
+    }
+}

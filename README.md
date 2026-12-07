@@ -72,6 +72,28 @@ for platform-specific packaging details.
 npm test
 ```
 
+### Local library indexing
+
+Loomi scans selected media folders when they are added, again at startup, and
+when **Scan library** is used. Scans recurse through folders and index `.mkv`,
+`.mp4`, `.m4v`, `.avi`, and `.mpeg` files. Repeated or overlapping scans reuse
+the same normalized-path entry. Loomi marks previously indexed files missing
+only when their containing folder was scanned completely; an inaccessible or
+incompletely scanned folder does not make its unseen entries unavailable.
+
+### Validate external movie launching
+
+On each supported desktop platform, configure a default application for a
+movie file type, add an available movie file to the Loomi library, and use
+**Movies → Open**. Confirm that Windows, macOS, or Linux launches that file in
+its configured external player. To validate the unavailable-file case, move or
+rename the file after the movie list loads and then click **Open**; Loomi should
+show an error and should not launch it.
+
+- **Windows:** Set the file type's default app in **Settings → Apps → Default apps**.
+- **macOS:** In Finder, use **Get Info → Open with → Change All** for that file type.
+- **Linux:** Set the file type's default application in your desktop environment's file-association settings.
+
 ## Project layout
 
 - `src/app/` — application setup, routing, and providers
