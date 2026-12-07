@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
-import { FolderOpen } from "lucide-react";
+import { FolderOpen, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button/Button";
-import { Input } from "@/components/ui/Input";
 import styles from "./Settings.module.css";
 import {
      Select,
@@ -14,10 +14,20 @@ import {
 } from "@/components/ui/Select";
 import { changeAppLanguage, type Locale } from "@/i18n";
 
+type LibraryRoot = {
+     id: number;
+     path: string;
+};
+
 export default function Settings() {
      const { t, i18n } = useTranslation();
-     const [folderPath, setFolderPath] = useState("");
-     const [error, setError] = useState<string | null>(null);
+     const [roots, setRoots] = useState<LibraryRoot[]>([]);
+     const [isLoadingRoots, setIsLoadingRoots] = useState(true);
+     const [isUpdatingRoots, setIsUpdatingRoots] = useState(false);
+     const [storageError, setStorageError] = useState<string | null>(null);
+     const [folderPickerError, setFolderPickerError] = useState<string | null>(
+          null,
+     );
      const [languageError, setLanguageError] = useState<string | null>(null);
      const locale: Locale = i18n.resolvedLanguage === "fa" ? "fa" : "en";
      const languages = [
@@ -25,21 +35,93 @@ export default function Settings() {
           { value: "fa", label: t("settings.language.persian") },
      ] satisfies { value: Locale; label: string }[];
 
-     async function selectFolder() {
-          setError(null);
+     useEffect(() => {
+          void loadRoots();
+     }, []);
+
+     async function loadRoots(): Promise<boolean> {
+          setStorageError(null);
+          setIsLoadingRoots(true);
 
           try {
-               const selection = await open({
+               setRoots(await invoke<LibraryRoot[]>("list_library_roots"));
+               return true;
+          } catch (error) {
+               console.error("Unable to load saved media folders:", error);
+               setStorageError(
+                    `${t("settings.mediaFolder.storageError")} ${String(error)}`,
+               );
+               return false;
+          } finally {
+               setIsLoadingRoots(false);
+          }
+     }
+
+     async function selectFolder() {
+          setFolderPickerError(null);
+          let selection: string | string[] | null;
+
+          try {
+               selection = await open({
                     directory: true,
                     multiple: false,
                });
-
-               if (typeof selection === "string") {
-                    setFolderPath(selection);
-               }
           } catch (error) {
-               console.error("Unable to select folder:", error);
-               setError(t("settings.mediaFolder.error"));
+               console.error("Unable to select a media folder:", error);
+               setFolderPickerError(t("settings.mediaFolder.error"));
+               return;
+          }
+
+          if (typeof selection === "string") {
+               setIsUpdatingRoots(true);
+
+               try {
+                    await invoke<LibraryRoot>("add_library_root", {
+                         path: selection,
+                    });
+                    await loadRoots();
+               } catch (error) {
+                    console.error("Unable to save selected media folder:", error);
+                    setStorageError(
+                         `${t("settings.mediaFolder.storageError")} ${String(error)}`,
+                    );
+               } finally {
+                    setIsUpdatingRoots(false);
+               }
+          }
+     }
+
+     async function removeFolder(path: string) {
+          setStorageError(null);
+          setIsUpdatingRoots(true);
+
+          try {
+               await invoke("remove_library_root", { path });
+               await loadRoots();
+          } catch (error) {
+               console.error("Unable to remove saved media folder:", error);
+               setStorageError(
+                    `${t("settings.mediaFolder.storageError")} ${String(error)}`,
+               );
+          } finally {
+               setIsUpdatingRoots(false);
+          }
+     }
+
+     async function retryStorageInitialization() {
+          setStorageError(null);
+          setIsUpdatingRoots(true);
+
+          try {
+               await invoke("retry_library_storage");
+               await loadRoots();
+          } catch (error) {
+               console.error("Unable to initialize local library storage:", error);
+               setStorageError(
+                    `${t("settings.mediaFolder.storageError")} ${String(error)}`,
+               );
+          } finally {
+               setIsUpdatingRoots(false);
           }
      }
 
@@ -112,23 +194,17 @@ export default function Settings() {
                          <div className={styles.field}>
                               <label
                                    className="type-field-label"
-                                   htmlFor="media-folder"
                               >
                                    {t("settings.mediaFolder.label")}
                               </label>
                               <div className={styles.folderControls}>
-                                   <Input
-                                        className={styles.folderInput}
-                                        dir={folderPath ? "ltr" : undefined}
-                                        id="media-folder"
-                                        placeholder={t(
-                                             "settings.mediaFolder.empty",
-                                        )}
-                                        readOnly
-                                        value={folderPath}
-                                   />
                                    <Button
                                         className={styles.folderButton}
+                                        disabled={
+                                             isLoadingRoots ||
+                                             isUpdatingRoots ||
+                                             Boolean(storageError)
+                                        }
                                         onClick={selectFolder}
                                         type="button"
                                         variant="outline"
@@ -137,14 +213,74 @@ export default function Settings() {
                                         {t("settings.mediaFolder.select")}
                                    </Button>
                               </div>
-                              {error && (
+                              {folderPickerError && (
                                    <p
                                         aria-live="polite"
                                         className="mt-2 type-error"
                                         role="alert"
                                    >
-                                        {error}
+                                       {folderPickerError}
                                    </p>
+                              )}
+                              {storageError && (
+                                   <div
+                                        aria-live="assertive"
+                                        className={styles.storageError}
+                                        role="alert"
+                                   >
+                                        <p>{storageError}</p>
+                                        <Button
+                                             disabled={isUpdatingRoots}
+                                             onClick={retryStorageInitialization}
+                                             type="button"
+                                             variant="outline"
+                                        >
+                                             {t("settings.mediaFolder.retry")}
+                                        </Button>
+                                   </div>
+                              )}
+                              {isLoadingRoots ? (
+                                   <p aria-live="polite" role="status">
+                                        {t("settings.mediaFolder.loading")}
+                                   </p>
+                              ) : storageError ? null : roots.length === 0 ? (
+                                   <p>{t("settings.mediaFolder.empty")}</p>
+                              ) : (
+                                   <ul
+                                        aria-label={t(
+                                             "settings.mediaFolder.selectedRoots",
+                                        )}
+                                        className={styles.rootList}
+                                   >
+                                        {roots.map(root => (
+                                             <li
+                                                  className={styles.rootItem}
+                                                  key={root.id}
+                                             >
+                                                  <span dir="ltr">{root.path}</span>
+                                                  <Button
+                                                       aria-label={t(
+                                                            "settings.mediaFolder.remove",
+                                                            { path: root.path },
+                                                       )}
+                                                        disabled={
+                                                             isUpdatingRoots ||
+                                                             Boolean(storageError)
+                                                        }
+                                                       onClick={() =>
+                                                            void removeFolder(
+                                                                 root.path,
+                                                            )
+                                                       }
+                                                       size="icon-sm"
+                                                       type="button"
+                                                       variant="ghost"
+                                                  >
+                                                       <Trash2 aria-hidden="true" />
+                                                  </Button>
+                                             </li>
+                                        ))}
+                                   </ul>
                               )}
                          </div>
                     </div>

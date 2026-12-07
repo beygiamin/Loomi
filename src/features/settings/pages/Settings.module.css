@@ -20,13 +20,24 @@
      @apply mt-2 flex flex-wrap gap-2;
 }
 
-.folderInput {
-     @apply min-w-0 flex-1;
-     flex-basis: 12rem;
-}
-
 .folderButton {
      @apply shrink-0;
+}
+
+.rootList {
+     @apply flex flex-col gap-2;
+}
+
+.rootItem {
+     @apply flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border px-3 py-2;
+}
+
+.rootItem span {
+     @apply min-w-0 flex-1 truncate;
+}
+
+.storageError {
+     @apply flex flex-col items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3;
 }
 
 @media (min-width: 40rem) {
