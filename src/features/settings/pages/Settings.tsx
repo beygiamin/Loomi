@@ -12,21 +12,32 @@ import {
      SelectTrigger,
      SelectValue,
 } from "@/components/ui/Select";
-import { useLibrary } from "@/features/movies/LibraryProvider";
+import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
+import type { MediaType } from "@/features/media/types";
 import { changeAppLanguage, type Locale } from "@/i18n";
 
 type LibraryRoot = {
      id: number;
      path: string;
+     mediaType: MediaType;
 };
+
+const MEDIA_TYPES: MediaType[] = ["movie", "tv_show"];
 
 export default function Settings() {
      const { t, i18n } = useTranslation();
-     const { isScanning, scanError, scanLibrary, scanSummary } = useLibrary();
-     const [roots, setRoots] = useState<LibraryRoot[]>([]);
+     const { isScanning, scanError, scanLibrary, scanSummary } =
+          useMediaLibrary();
+     const [roots, setRoots] = useState<Record<MediaType, LibraryRoot[]>>({
+          movie: [],
+          tv_show: [],
+     });
      const [isLoadingRoots, setIsLoadingRoots] = useState(true);
      const [isUpdatingRoots, setIsUpdatingRoots] = useState(false);
      const [storageError, setStorageError] = useState<string | null>(null);
+     const [folderOperationError, setFolderOperationError] = useState<
+          string | null
+     >(null);
      const [folderPickerError, setFolderPickerError] = useState<string | null>(
           null,
      );
@@ -46,7 +57,14 @@ export default function Settings() {
           setIsLoadingRoots(true);
 
           try {
-               setRoots(await invoke<LibraryRoot[]>("list_library_roots"));
+               const [movieRoots, tvShowRoots] = await Promise.all(
+                    MEDIA_TYPES.map(mediaType =>
+                         invoke<LibraryRoot[]>("list_library_roots", {
+                              mediaType,
+                         }),
+                    ),
+               );
+               setRoots({ movie: movieRoots, tv_show: tvShowRoots });
                return true;
           } catch (error) {
                console.error("Unable to load saved media folders:", error);
@@ -59,8 +77,9 @@ export default function Settings() {
           }
      }
 
-     async function selectFolder() {
+     async function selectFolder(mediaType: MediaType) {
           setFolderPickerError(null);
+          setFolderOperationError(null);
           let selection: string | string[] | null;
 
           try {
@@ -80,13 +99,14 @@ export default function Settings() {
                try {
                     await invoke<LibraryRoot>("add_library_root", {
                          path: selection,
+                         mediaType,
                     });
                     await loadRoots();
-                    await scanLibrary();
+                    await scanLibrary(mediaType);
                } catch (error) {
                     console.error("Unable to save selected media folder:", error);
-                    setStorageError(
-                         `${t("settings.mediaFolder.storageError")} ${String(error)}`,
+                    setFolderOperationError(
+                         `${t("settings.mediaFolder.operationError")} ${String(error)}`,
                     );
                } finally {
                     setIsUpdatingRoots(false);
@@ -94,17 +114,17 @@ export default function Settings() {
           }
      }
 
-     async function removeFolder(path: string) {
-          setStorageError(null);
+     async function removeFolder(path: string, mediaType: MediaType) {
+          setFolderOperationError(null);
           setIsUpdatingRoots(true);
 
           try {
-               await invoke("remove_library_root", { path });
+               await invoke("remove_library_root", { path, mediaType });
                await loadRoots();
           } catch (error) {
                console.error("Unable to remove saved media folder:", error);
-               setStorageError(
-                    `${t("settings.mediaFolder.storageError")} ${String(error)}`,
+               setFolderOperationError(
+                   `${t("settings.mediaFolder.operationError")} ${String(error)}`,
                );
           } finally {
                setIsUpdatingRoots(false);
@@ -117,8 +137,11 @@ export default function Settings() {
 
           try {
                await invoke("retry_library_storage");
-               await loadRoots();
-               await scanLibrary();
+               if (await loadRoots()) {
+                    await Promise.all(
+                         MEDIA_TYPES.map(mediaType => scanLibrary(mediaType)),
+                    );
+               }
           } catch (error) {
                console.error("Unable to initialize local library storage:", error);
                setStorageError(
@@ -196,35 +219,173 @@ export default function Settings() {
                               )}
                          </div>
                          <div className={styles.field}>
-                              <label
-                                   className="type-field-label"
-                              >
+                              <span className="type-field-label">
                                    {t("settings.mediaFolder.label")}
-                              </label>
-                              <div className={styles.folderControls}>
-                                   <Button
-                                        className={styles.folderButton}
-                                        disabled={
-                                             isLoadingRoots ||
-                                             isUpdatingRoots ||
-                                             isScanning ||
-                                             Boolean(storageError)
-                                        }
-                                        onClick={selectFolder}
-                                        type="button"
-                                        variant="outline"
-                                   >
-                                        <FolderOpen data-icon="inline-start" />
-                                        {t("settings.mediaFolder.select")}
-                                   </Button>
-                              </div>
+                              </span>
+                              {MEDIA_TYPES.map(mediaType => {
+                                   const typeRoots = roots[mediaType];
+                                   const summary = scanSummary[mediaType];
+                                   const label = t(
+                                        mediaType === "movie"
+                                             ? "navigation.movies"
+                                             : "navigation.tvShows",
+                                   );
+                                   const selectLabel = t(
+                                        mediaType === "movie"
+                                             ? "settings.mediaFolder.selectMovies"
+                                             : "settings.mediaFolder.selectTvShows",
+                                   );
+
+                                   return (
+                                        <div
+                                             className="flex flex-col gap-3"
+                                             key={mediaType}
+                                        >
+                                             <h2 className="text-sm font-semibold">
+                                                  {label}
+                                             </h2>
+                                             <div className={styles.folderControls}>
+                                                  <Button
+                                                       className={styles.folderButton}
+                                                       disabled={
+                                                            isLoadingRoots ||
+                                                            isUpdatingRoots ||
+                                                            isScanning[mediaType] ||
+                                                            Boolean(storageError)
+                                                       }
+                                                       onClick={() =>
+                                                            void selectFolder(mediaType)
+                                                       }
+                                                       type="button"
+                                                       variant="outline"
+                                                  >
+                                                       <FolderOpen data-icon="inline-start" />
+                                                       {selectLabel}
+                                                  </Button>
+                                             </div>
+                                             {scanError[mediaType] && (
+                                                  <p
+                                                       aria-live="assertive"
+                                                       className="mt-2 type-error"
+                                                       role="alert"
+                                                  >
+                                                       {t(
+                                                            "settings.mediaFolder.scanError",
+                                                       )}{" "}
+                                                       {scanError[mediaType]}
+                                                  </p>
+                                             )}
+                                             {summary && summary.errorCount > 0 && (
+                                                       <div
+                                                            aria-live="polite"
+                                                            className="mt-2 text-sm text-muted-foreground"
+                                                            role="status"
+                                                       >
+                                                            <p>
+                                                                 {t(
+                                                                      "settings.mediaFolder.scanPartialError",
+                                                                      {
+                                                                           count: summary.errorCount,
+                                                                      },
+                                                                 )}
+                                                            </p>
+                                                            <ul className="mt-1 flex flex-col gap-1">
+                                                                 {summary.errors.map(error => (
+                                                                           <li
+                                                                                dir="ltr"
+                                                                                key={error}
+                                                                           >
+                                                                                {error}
+                                                                           </li>
+                                                                      ))}
+                                                            </ul>
+                                                       </div>
+                                                  )}
+                                             {isLoadingRoots ? (
+                                                  <p
+                                                       aria-live="polite"
+                                                       role="status"
+                                                  >
+                                                       {t(
+                                                            "settings.mediaFolder.loading",
+                                                       )}
+                                                  </p>
+                                             ) : storageError ? null : typeRoots.length ===
+                                               0 ? (
+                                                  <p>
+                                                       {t(
+                                                            "settings.mediaFolder.empty",
+                                                       )}
+                                                  </p>
+                                             ) : (
+                                                  <ul
+                                                       aria-label={t(
+                                                            "settings.mediaFolder.selectedRoots",
+                                                            { mediaType: label },
+                                                       )}
+                                                       className={styles.rootList}
+                                                  >
+                                                       {typeRoots.map(root => (
+                                                                 <li
+                                                                      className={styles.rootItem}
+                                                                      key={root.id}
+                                                                 >
+                                                                      <span
+                                                                           dir="ltr"
+                                                                      >
+                                                                           {root.path}
+                                                                      </span>
+                                                                      <Button
+                                                                           aria-label={t(
+                                                                                "settings.mediaFolder.remove",
+                                                                                {
+                                                                                     path: root.path,
+                                                                                },
+                                                                           )}
+                                                                           disabled={
+                                                                                isUpdatingRoots ||
+                                                                                isScanning[
+                                                                                     mediaType
+                                                                                ] ||
+                                                                                Boolean(
+                                                                                     storageError,
+                                                                                )
+                                                                           }
+                                                                           onClick={() =>
+                                                                                void removeFolder(
+                                                                                     root.path,
+                                                                                     mediaType,
+                                                                                )
+                                                                           }
+                                                                           size="icon-sm"
+                                                                           type="button"
+                                                                           variant="ghost"
+                                                                      >
+                                                                           <Trash2 aria-hidden="true" />
+                                                                      </Button>
+                                                                 </li>
+                                                       ))}
+                                                  </ul>
+                                             )}
+                                        </div>
+                                   );
+                              })}
                               {folderPickerError && (
                                    <p
                                         aria-live="polite"
                                         className="mt-2 type-error"
                                         role="alert"
                                    >
-                                       {folderPickerError}
+                                        {folderPickerError}
+                                   </p>
+                              )}
+                              {folderOperationError && (
+                                   <p
+                                        aria-live="assertive"
+                                        className="mt-2 type-error"
+                                        role="alert"
+                                   >
+                                        {folderOperationError}
                                    </p>
                               )}
                               {storageError && (
@@ -243,83 +404,6 @@ export default function Settings() {
                                              {t("settings.mediaFolder.retry")}
                                         </Button>
                                    </div>
-                              )}
-                              {scanError && (
-                                   <p
-                                        aria-live="assertive"
-                                        className="mt-2 type-error"
-                                        role="alert"
-                                   >
-                                        {t("settings.mediaFolder.scanError")}{" "}
-                                        {scanError}
-                                   </p>
-                              )}
-                              {scanSummary && scanSummary.errorCount > 0 && (
-                                   <div
-                                        aria-live="polite"
-                                        className="mt-2 text-sm text-muted-foreground"
-                                        role="status"
-                                   >
-                                        <p>
-                                             {t(
-                                                  "settings.mediaFolder.scanPartialError",
-                                                  {
-                                                       count: scanSummary.errorCount,
-                                                  },
-                                             )}
-                                        </p>
-                                        <ul className="mt-1 flex flex-col gap-1">
-                                             {scanSummary.errors.map(error => (
-                                                  <li dir="ltr" key={error}>
-                                                       {error}
-                                                  </li>
-                                             ))}
-                                        </ul>
-                                   </div>
-                              )}
-                              {isLoadingRoots ? (
-                                   <p aria-live="polite" role="status">
-                                        {t("settings.mediaFolder.loading")}
-                                   </p>
-                              ) : storageError ? null : roots.length === 0 ? (
-                                   <p>{t("settings.mediaFolder.empty")}</p>
-                              ) : (
-                                   <ul
-                                        aria-label={t(
-                                             "settings.mediaFolder.selectedRoots",
-                                        )}
-                                        className={styles.rootList}
-                                   >
-                                        {roots.map(root => (
-                                             <li
-                                                  className={styles.rootItem}
-                                                  key={root.id}
-                                             >
-                                                  <span dir="ltr">{root.path}</span>
-                                                  <Button
-                                                       aria-label={t(
-                                                            "settings.mediaFolder.remove",
-                                                            { path: root.path },
-                                                       )}
-                                                        disabled={
-                                                             isUpdatingRoots ||
-                                                             isScanning ||
-                                                             Boolean(storageError)
-                                                        }
-                                                       onClick={() =>
-                                                            void removeFolder(
-                                                                 root.path,
-                                                            )
-                                                       }
-                                                       size="icon-sm"
-                                                       type="button"
-                                                       variant="ghost"
-                                                  >
-                                                       <Trash2 aria-hidden="true" />
-                                                  </Button>
-                                             </li>
-                                        ))}
-                                   </ul>
                               )}
                          </div>
                     </div>

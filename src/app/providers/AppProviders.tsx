@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { LibraryProvider } from "@/features/movies/LibraryProvider";
+import { MediaLibraryProvider } from "@/features/media/MediaLibraryProvider";
 import { ThemeProvider } from "./ThemeProvider";
 
 type AppProvidersProps = {
@@ -10,7 +10,7 @@ type AppProvidersProps = {
 export function AppProviders({ children }: AppProvidersProps) {
      return (
           <ThemeProvider>
-               <LibraryProvider>{children}</LibraryProvider>
+               <MediaLibraryProvider>{children}</MediaLibraryProvider>
           </ThemeProvider>
      );
 }

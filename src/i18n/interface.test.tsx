@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeContext } from "@/app/providers/theme-context";
 import { Navbar } from "@/components/layout/Navbar";
-import { LibraryProvider } from "@/features/movies/LibraryProvider";
+import { MediaLibraryProvider } from "@/features/media/MediaLibraryProvider";
 import Home from "@/features/home/pages/Home";
 import MovieDetails from "@/features/movies/pages/MovieDetails";
 import Movies from "@/features/movies/pages/Movies";
@@ -35,6 +35,10 @@ const { invokeMock } = vi.hoisted(() => ({
                          availability: "available",
                     },
                ];
+          }
+
+          if (command === "list_tv_shows") {
+               return [];
           }
 
           return [];
@@ -80,13 +84,13 @@ describe("localized MVP interface", () => {
           element: ReactNode,
      ) {
           render(
-               <LibraryProvider>
+               <MediaLibraryProvider>
                     <MemoryRouter initialEntries={[initialEntry ?? path]}>
                          <Routes>
                               <Route path={path} element={element} />
                          </Routes>
                     </MemoryRouter>
-               </LibraryProvider>,
+               </MediaLibraryProvider>,
           );
      }
 
@@ -117,8 +121,8 @@ describe("localized MVP interface", () => {
           ).toBeTruthy();
           expect(screen.getByRole("link", { name: "Home" })).toBeTruthy();
           expect(screen.getByRole("link", { name: "Movies" })).toBeTruthy();
+          expect(screen.getByRole("link", { name: "TV Shows" })).toBeTruthy();
           expect(screen.getByRole("link", { name: "Search" })).toBeTruthy();
-          expect(screen.getByRole("link", { name: "Watchlist" })).toBeTruthy();
           expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy();
      });
 
@@ -140,10 +144,8 @@ describe("localized MVP interface", () => {
           ).toBeTruthy();
           expect(screen.getByRole("link", { name: "خانه" })).toBeTruthy();
           expect(screen.getByRole("link", { name: "فیلم‌ها" })).toBeTruthy();
+          expect(screen.getByRole("link", { name: "سریال‌ها" })).toBeTruthy();
           expect(screen.getByRole("link", { name: "جستجو" })).toBeTruthy();
-          expect(
-               screen.getByRole("link", { name: "فهرست تماشا" }),
-          ).toBeTruthy();
           expect(screen.getByRole("link", { name: "تنظیمات" })).toBeTruthy();
      });
 

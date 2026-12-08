@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-/// A movie file stored at one local path.
+/// A local media file stored at one path.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct MovieFile {
+pub struct MediaFile {
     /// Stable database identifier for this file record.
     pub id: i64,
     /// Normalized absolute path to the file.
@@ -16,7 +16,7 @@ pub struct MovieFile {
     pub availability: FileStatus,
 }
 
-/// Whether the file at a [`MovieFile::path`] was last known to be accessible.
+/// Whether the file at a [`MediaFile::path`] was last known to be accessible.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FileStatus {

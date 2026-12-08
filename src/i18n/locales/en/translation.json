@@ -6,6 +6,7 @@
           "ariaLabel": "Main navigation",
           "home": "Home",
           "movies": "Movies",
+          "tvShows": "TV Shows",
           "search": "Search",
           "watchlist": "Watchlist",
           "settings": "Settings"
@@ -26,9 +27,11 @@
                "loading": "Loading your local library...",
                "loadError": "Unable to load your local library.",
                "librarySummary": "Your library contains {{count}} movie files.",
+               "tvShowSummary": "{{count}} TV shows are in your library.",
                "availableSummary": "{{count}} files are currently available.",
                "scanning": "Scanning your selected folders...",
-               "browseMovies": "Browse movies"
+               "browseMovies": "Browse movies",
+               "browseTvShows": "Browse TV shows"
           },
           "movies": {
                "title": "Movies",
@@ -52,6 +55,40 @@
                     "missing": "Unavailable",
                     "unknown": "Availability unknown"
                }
+          },
+          "tvShows": {
+               "title": "TV Shows",
+               "loading": "Loading TV shows...",
+               "loadError": "Unable to load TV shows.",
+               "scanError": "Unable to scan your TV show folders.",
+               "empty": "No TV episodes are indexed yet. Select a TV Shows folder in Settings to get started.",
+               "list": "TV shows",
+               "search": "Search TV shows",
+               "searchPlaceholder": "Search TV show titles",
+               "noSearchResults": "No TV shows match your search.",
+               "rescan": "Scan TV libraries",
+               "scanning": "Scanning...",
+               "open": "Open",
+               "opening": "Opening...",
+               "availability": {
+                    "available": "Available",
+                    "missing": "Unavailable",
+                    "unknown": "Availability unknown"
+               }
+          },
+          "tvShowDetails": {
+               "title": "TV show details",
+               "backToShows": "Back to TV shows",
+               "loading": "Loading TV show...",
+               "loadError": "Unable to load this TV show.",
+               "launchError": "Unable to open this episode.",
+               "notFound": "This TV show is no longer in the library.",
+               "season": "Season",
+               "seasonOption": "Season {{number}}",
+               "episodes": "Episodes",
+               "episodeHeading": "Episode {{number}}: {{title}}",
+               "noEpisodes": "No episodes were identified for this show.",
+               "noFiles": "No media files are available for this episode."
           },
           "movieDetails": {
                "title": "Movie file details",
@@ -88,11 +125,13 @@
           "mediaFolder": {
                "label": "Media folders",
                "empty": "No folder selected",
-               "select": "Select folder",
+               "selectMovies": "Add Movies folder",
+               "selectTvShows": "Add TV Shows folder",
                "loading": "Loading saved folders...",
-               "selectedRoots": "Selected media folders",
+               "selectedRoots": "Selected {{mediaType}} folders",
                "remove": "Remove {{path}} from selected folders",
                "storageError": "Local library storage is unavailable. Your saved data has not been reset.",
+               "operationError": "Unable to update the selected media folder.",
                "retry": "Retry storage",
                "error": "Unable to open the folder picker. Please try again.",
                "scanError": "The folder was saved, but its files could not be scanned.",

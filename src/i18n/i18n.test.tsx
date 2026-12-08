@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { createInstance, type Resource } from "i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Settings from "@/features/settings/pages/Settings";
-import { LibraryProvider } from "@/features/movies/LibraryProvider";
+import { MediaLibraryProvider } from "@/features/media/MediaLibraryProvider";
 import {
      changeAppLanguage,
      DEFAULT_LOCALE,
@@ -47,9 +47,9 @@ describe("i18n configuration", () => {
      it("updates translations and document direction and persists language changes", async () => {
           const user = userEvent.setup();
           render(
-               <LibraryProvider>
+               <MediaLibraryProvider>
                     <Settings />
-               </LibraryProvider>,
+               </MediaLibraryProvider>,
           );
 
           expect(

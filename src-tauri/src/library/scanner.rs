@@ -2,13 +2,15 @@ use std::{collections::HashSet, fs, path::Path};
 
 use serde::Serialize;
 
+use crate::media::tv_show::{parse_episode_path, ScannedEpisode};
+
 use super::{path::normalized_path, LibraryRoot};
 
 const SUPPORTED_VIDEO_EXTENSIONS: &[&str] = &["mkv", "mp4", "m4v", "avi", "mpeg"];
 const MAX_REPORTED_SCAN_ERRORS: usize = 20;
 
 #[derive(Debug)]
-pub(crate) struct ScannedMovieFile {
+pub(crate) struct ScannedMediaFile {
     pub path: String,
     pub file_size_bytes: u64,
 }
@@ -17,7 +19,17 @@ pub(crate) struct ScannedMovieFile {
 pub(crate) struct ScanOutcome {
     pub roots_total: usize,
     pub completed_root_keys: Vec<String>,
-    pub files: Vec<ScannedMovieFile>,
+    pub files: Vec<ScannedMediaFile>,
+    pub seen_path_keys: HashSet<String>,
+    pub error_count: usize,
+    pub errors: Vec<String>,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct TvScanOutcome {
+    pub roots_total: usize,
+    pub completed_root_keys: Vec<String>,
+    pub episodes: Vec<ScannedEpisode>,
     pub seen_path_keys: HashSet<String>,
     pub error_count: usize,
     pub errors: Vec<String>,
@@ -63,6 +75,33 @@ pub(crate) fn scan_roots(roots: &[LibraryRoot]) -> ScanOutcome {
         .files
         .sort_unstable_by(|left, right| left.path.cmp(&right.path));
     outcome
+}
+
+pub(crate) fn tv_scan_outcome(scan: ScanOutcome) -> TvScanOutcome {
+    let episodes = scan
+        .files
+        .into_iter()
+        .filter_map(|file| {
+            let (show_title, season_number, episode_number) =
+                parse_episode_path(Path::new(&file.path))?;
+            Some(ScannedEpisode {
+                show_title,
+                season_number,
+                episode_number,
+                path: file.path,
+                file_size_bytes: file.file_size_bytes,
+            })
+        })
+        .collect();
+
+    TvScanOutcome {
+        roots_total: scan.roots_total,
+        completed_root_keys: scan.completed_root_keys,
+        episodes,
+        seen_path_keys: scan.seen_path_keys,
+        error_count: scan.error_count,
+        errors: scan.errors,
+    }
 }
 
 impl ScanOutcome {
@@ -128,7 +167,7 @@ fn scan_root(root: &Path, completed: &mut bool, outcome: &mut ScanOutcome) {
                 Err(error) => {
                     *completed = false;
                     outcome.record_error(format!(
-                        "Unable to inspect movie file '{}': {error}",
+                        "Unable to inspect media file '{}': {error}",
                         path.display()
                     ));
                     continue;
@@ -139,7 +178,7 @@ fn scan_root(root: &Path, completed: &mut bool, outcome: &mut ScanOutcome) {
                 Err(error) => {
                     *completed = false;
                     outcome.record_error(format!(
-                        "Unable to index movie file '{}': {error}",
+                        "Unable to index media file '{}': {error}",
                         path.display()
                     ));
                     continue;
@@ -147,7 +186,7 @@ fn scan_root(root: &Path, completed: &mut bool, outcome: &mut ScanOutcome) {
             };
 
             if outcome.seen_path_keys.insert(path_key.clone()) {
-                outcome.files.push(ScannedMovieFile {
+                outcome.files.push(ScannedMediaFile {
                     path: normalized_path,
                     file_size_bytes: metadata.len(),
                 });
@@ -170,12 +209,15 @@ mod tests {
 
     use tempfile::tempdir;
 
+    use crate::media::MediaType;
+
     use super::*;
 
     fn root(path: &Path) -> LibraryRoot {
         LibraryRoot {
             id: 1,
             path: path.to_string_lossy().into_owned(),
+            media_type: MediaType::Movie,
         }
     }
 

@@ -1,0 +1,111 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MediaLibraryProvider } from "@/features/media/MediaLibraryProvider";
+import { changeAppLanguage, DEFAULT_LOCALE } from "@/i18n";
+import TvShowDetails from "./TvShowDetails";
+
+const { invokeMock } = vi.hoisted(() => ({
+     invokeMock: vi.fn<
+          (command: string, args?: Record<string, unknown>) => Promise<unknown>
+     >(),
+}));
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
+
+const scanSummary = {
+     rootsTotal: 1,
+     rootsScanned: 1,
+     filesDiscovered: 1,
+     filesMarkedMissing: 0,
+     errorCount: 0,
+     errors: [],
+};
+
+const showDetails = {
+     id: 7,
+     title: "Example Show",
+     overview: "A locally indexed show.",
+     posterPath: null,
+     backdropPath: null,
+     rating: null,
+     seasons: [
+          {
+               seasonNumber: 1,
+               episodes: [
+                    {
+                         id: 13,
+                         seasonNumber: 1,
+                         episodeNumber: 1,
+                         title: "Episode 1",
+                         overview: null,
+                         files: [
+                              {
+                                   id: 22,
+                                   path: "/tv/Example.Show.S01E01.mkv",
+                                   filename: "Example.Show.S01E01.mkv",
+                                   fileSizeBytes: 120,
+                                   availability: "available",
+                              },
+                         ],
+                    },
+               ],
+          },
+     ],
+};
+
+describe("TV show details", () => {
+     beforeEach(async () => {
+          invokeMock.mockReset();
+          await changeAppLanguage(DEFAULT_LOCALE);
+          invokeMock.mockImplementation(async command => {
+               if (command === "scan_library") {
+                    return scanSummary;
+               }
+               if (command === "list_movie_files") {
+                    return [];
+               }
+               if (command === "list_tv_shows") {
+                    return [showDetails];
+               }
+               if (command === "get_tv_show") {
+                    return showDetails;
+               }
+               return undefined;
+          });
+     });
+
+     afterEach(async () => {
+          cleanup();
+          await changeAppLanguage(DEFAULT_LOCALE);
+     });
+
+     it("lists a selected season and opens its associated episode file", async () => {
+          const user = userEvent.setup();
+          render(
+               <MediaLibraryProvider>
+                    <MemoryRouter initialEntries={["/tv-shows/7"]}>
+                         <Routes>
+                              <Route
+                                   element={<TvShowDetails />}
+                                   path="/tv-shows/:id"
+                              />
+                         </Routes>
+                    </MemoryRouter>
+               </MediaLibraryProvider>,
+          );
+
+          expect(
+               await screen.findByRole("heading", { name: "Example Show" }),
+          ).toBeTruthy();
+          expect(
+               await screen.findByText("Episode 1: Episode 1"),
+          ).toBeTruthy();
+          await user.click(await screen.findByRole("button", { name: "Open" }));
+
+          expect(invokeMock).toHaveBeenCalledWith("open_tv_episode_file", {
+               path: "/tv/Example.Show.S01E01.mkv",
+          });
+     });
+});

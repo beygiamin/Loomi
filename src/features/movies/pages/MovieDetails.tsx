@@ -5,12 +5,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { ArrowLeft, Play } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button/Button";
-import { useLibrary } from "../LibraryProvider";
+import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
 
 export default function MovieDetails() {
      const { id } = useParams<{ id: string }>();
      const { t } = useTranslation();
-     const { files, isLoading, loadError, refreshFiles } = useLibrary();
+     const { movies: files, isLoading, loadError, refreshMedia } =
+          useMediaLibrary();
      const [launchError, setLaunchError] = useState<string | null>(null);
      const movieFileId = Number(id);
      const file = Number.isSafeInteger(movieFileId)
@@ -31,7 +32,7 @@ export default function MovieDetails() {
                     error,
                );
                setLaunchError(String(error));
-               await refreshFiles();
+               await refreshMedia("movie");
           }
      }
 
@@ -54,13 +55,13 @@ export default function MovieDetails() {
                          {t("pages.movies.launchError")} {launchError}
                     </p>
                )}
-               {isLoading ? (
+               {isLoading.movie ? (
                     <p aria-live="polite" role="status">
                          {t("pages.movies.loading")}
                     </p>
-               ) : loadError ? (
+               ) : loadError.movie ? (
                     <p aria-live="assertive" className="type-error" role="alert">
-                         {t("pages.movies.loadError")} {loadError}
+                         {t("pages.movies.loadError")} {loadError.movie}
                     </p>
                ) : file ? (
                     <div className="flex flex-col gap-4 rounded-lg border border-border p-6">

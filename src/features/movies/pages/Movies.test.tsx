@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LibraryProvider } from "../LibraryProvider";
+import { MediaLibraryProvider } from "@/features/media/MediaLibraryProvider";
 import Movies from "./Movies";
 import { changeAppLanguage, DEFAULT_LOCALE } from "@/i18n";
 
@@ -52,6 +52,10 @@ describe("Movies", () => {
                     return [availableFile];
                }
 
+               if (command === "list_tv_shows") {
+                    return [];
+               }
+
                if (command === "open_movie_file") {
                     throw new Error("default player could not be started");
                }
@@ -62,9 +66,9 @@ describe("Movies", () => {
           const user = userEvent.setup();
           render(
                <MemoryRouter>
-                    <LibraryProvider>
+                    <MediaLibraryProvider>
                          <Movies />
-                    </LibraryProvider>
+                    </MediaLibraryProvider>
                </MemoryRouter>,
           );
 
@@ -88,6 +92,10 @@ describe("Movies", () => {
                     return [{ ...availableFile, availability: "missing" }];
                }
 
+               if (command === "list_tv_shows") {
+                    return [];
+               }
+
                if (command === "open_movie_file") {
                     throw new Error("Movie file is unavailable");
                }
@@ -98,9 +106,9 @@ describe("Movies", () => {
           const user = userEvent.setup();
           render(
                <MemoryRouter>
-                    <LibraryProvider>
+                    <MediaLibraryProvider>
                          <Movies />
-                    </LibraryProvider>
+                    </MediaLibraryProvider>
                </MemoryRouter>,
           );
 
