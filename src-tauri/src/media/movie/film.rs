@@ -1,4 +1,4 @@
-use super::movie_file::MovieFile;
+use super::MovieFile;
 
 /// Provider-neutral film identity with its known local copies.
 #[derive(Debug)]

@@ -4,21 +4,25 @@ import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button/Button";
 import { Input } from "@/components/ui/Input";
-import { useLibrary } from "../LibraryProvider";
+import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
 import { MovieGrid } from "../components/MovieGrid";
 
 export default function Movies() {
      const { t } = useTranslation();
      const {
-          files,
+          movies: files,
           isLoading,
           isScanning,
           loadError,
           scanError,
           scanLibrary,
           scanSummary,
-          refreshFiles,
-     } = useLibrary();
+          refreshMedia,
+     } = useMediaLibrary();
+     const isMovieScanning = isScanning.movie;
+     const movieLoadError = loadError.movie;
+     const movieScanError = scanError.movie;
+     const movieScanSummary = scanSummary.movie;
      const [search, setSearch] = useState("");
      const [launchError, setLaunchError] = useState<string | null>(null);
      const [openingFileId, setOpeningFileId] = useState<number | null>(null);
@@ -38,7 +42,7 @@ export default function Movies() {
           } catch (error) {
                console.error(`Unable to launch movie file '${path}':`, error);
                setLaunchError(String(error));
-               await refreshFiles();
+               await refreshMedia("movie");
           } finally {
                setOpeningFileId(null);
           }
@@ -57,16 +61,16 @@ export default function Movies() {
                          value={search}
                     />
                     <Button
-                         disabled={isScanning}
-                         onClick={() => void scanLibrary()}
+                         disabled={isMovieScanning}
+                         onClick={() => void scanLibrary("movie")}
                          type="button"
                          variant="outline"
                     >
                          <RefreshCw
                               data-icon="inline-start"
-                              className={isScanning ? "animate-spin" : undefined}
+                              className={isMovieScanning ? "animate-spin" : undefined}
                          />
-                         {isScanning
+                         {isMovieScanning
                               ? t("pages.movies.scanning")
                               : t("pages.movies.rescan")}
                     </Button>
@@ -76,18 +80,18 @@ export default function Movies() {
                          {t("pages.movies.launchError")} {launchError}
                     </p>
                )}
-               {scanError && (
+               {movieScanError && (
                     <p aria-live="assertive" className="type-error" role="alert">
-                         {t("pages.movies.scanError")} {scanError}
+                         {t("pages.movies.scanError")} {movieScanError}
                     </p>
                )}
-               {isLoading ? (
+               {isLoading.movie ? (
                     <p aria-live="polite" role="status">
                          {t("pages.movies.loading")}
                     </p>
-               ) : loadError ? (
+               ) : movieLoadError ? (
                     <p aria-live="assertive" className="type-error" role="alert">
-                         {t("pages.movies.loadError")} {loadError}
+                         {t("pages.movies.loadError")} {movieLoadError}
                     </p>
                ) : files.length === 0 ? (
                     <p>{t("pages.movies.empty")}</p>
@@ -100,26 +104,26 @@ export default function Movies() {
                          openingFileId={openingFileId}
                     />
                )}
-               {scanSummary && (
+               {movieScanSummary && (
                     <div className="flex flex-col gap-1 text-sm text-muted-foreground">
                          <p aria-live="polite" role="status">
                               {t("pages.movies.scanSummary", {
-                                   rootsScanned: scanSummary.rootsScanned,
-                                   rootsTotal: scanSummary.rootsTotal,
-                                   filesDiscovered: scanSummary.filesDiscovered,
+                                   rootsScanned: movieScanSummary.rootsScanned,
+                                   rootsTotal: movieScanSummary.rootsTotal,
+                                   filesDiscovered: movieScanSummary.filesDiscovered,
                                    filesMarkedMissing:
-                                        scanSummary.filesMarkedMissing,
+                                        movieScanSummary.filesMarkedMissing,
                               })}
                          </p>
-                         {scanSummary.errorCount > 0 && (
+                         {movieScanSummary.errorCount > 0 && (
                               <div aria-live="polite" role="status">
                                    <p>
                                         {t("pages.movies.scanPartialError", {
-                                             count: scanSummary.errorCount,
+                                             count: movieScanSummary.errorCount,
                                         })}
                                    </p>
                                    <ul className="flex flex-col gap-1">
-                                        {scanSummary.errors.map(error => (
+                                        {movieScanSummary.errors.map(error => (
                                              <li dir="ltr" key={error}>
                                                   {error}
                                              </li>

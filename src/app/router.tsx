@@ -83,6 +83,26 @@ const router = createHashRouter([
                     },
                },
                {
+                    path: "tv-shows",
+                    errorElement: <RouteErrorFallback />,
+                    lazy: async () => {
+                         const { default: Component } =
+                              await import("@/features/tv-shows/pages/TvShows");
+                         return { Component };
+                    },
+               },
+               {
+                    path: "tv-shows/:id",
+                    errorElement: <RouteErrorFallback />,
+                    lazy: async () => {
+                         const { default: Component } =
+                              await import(
+                                   "@/features/tv-shows/pages/TvShowDetails"
+                              );
+                         return { Component };
+                    },
+               },
+               {
                     path: "search",
                     errorElement: <RouteErrorFallback />,
                     lazy: async () => {

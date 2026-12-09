@@ -2,9 +2,14 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LibraryProvider } from "../LibraryProvider";
+import { MediaLibraryProvider } from "@/features/media/MediaLibraryProvider";
 import Movies from "./Movies";
 import { changeAppLanguage, DEFAULT_LOCALE } from "@/i18n";
+import {
+     MockError,
+     TauriCommand,
+     unexpectedCommand,
+} from "@/test/testConstants";
 
 const { invokeMock } = vi.hoisted(() => ({
      invokeMock: vi.fn<
@@ -44,73 +49,81 @@ describe("Movies", () => {
 
      it("opens a selected available file and displays launch failures", async () => {
           invokeMock.mockImplementation(async command => {
-               if (command === "scan_library") {
+               if (command === TauriCommand.ScanLibrary) {
                     return scanSummary;
                }
 
-               if (command === "list_movie_files") {
+               if (command === TauriCommand.ListMovieFiles) {
                     return [availableFile];
                }
 
-               if (command === "open_movie_file") {
-                    throw new Error("default player could not be started");
+               if (command === TauriCommand.ListTvShows) {
+                    return [];
                }
 
-               throw new Error(`Unexpected command: ${command}`);
+               if (command === TauriCommand.OpenMovieFile) {
+                    throw new Error(MockError.DefaultPlayerUnavailable);
+               }
+
+               return unexpectedCommand(command);
           });
 
           const user = userEvent.setup();
           render(
                <MemoryRouter>
-                    <LibraryProvider>
+                    <MediaLibraryProvider>
                          <Movies />
-                    </LibraryProvider>
+                    </MediaLibraryProvider>
                </MemoryRouter>,
           );
 
           await user.click(await screen.findByRole("button", { name: "Open" }));
 
-          expect(invokeMock).toHaveBeenCalledWith("open_movie_file", {
+          expect(invokeMock).toHaveBeenCalledWith(TauriCommand.OpenMovieFile, {
                path: availableFile.path,
           });
           expect((await screen.findByRole("alert")).textContent).toContain(
-               "default player could not be started",
+               MockError.DefaultPlayerUnavailable,
           );
      });
 
      it("rechecks files marked unavailable before attempting to open them", async () => {
           invokeMock.mockImplementation(async command => {
-               if (command === "scan_library") {
+               if (command === TauriCommand.ScanLibrary) {
                     return scanSummary;
                }
 
-               if (command === "list_movie_files") {
+               if (command === TauriCommand.ListMovieFiles) {
                     return [{ ...availableFile, availability: "missing" }];
                }
 
-               if (command === "open_movie_file") {
-                    throw new Error("Movie file is unavailable");
+               if (command === TauriCommand.ListTvShows) {
+                    return [];
                }
 
-               throw new Error(`Unexpected command: ${command}`);
+               if (command === TauriCommand.OpenMovieFile) {
+                    throw new Error(MockError.MovieUnavailable);
+               }
+
+               return unexpectedCommand(command);
           });
 
           const user = userEvent.setup();
           render(
                <MemoryRouter>
-                    <LibraryProvider>
+                    <MediaLibraryProvider>
                          <Movies />
-                    </LibraryProvider>
+                    </MediaLibraryProvider>
                </MemoryRouter>,
           );
 
           await user.click(await screen.findByRole("button", { name: "Open" }));
 
-          expect(invokeMock).toHaveBeenCalledWith("open_movie_file", {
+          expect(invokeMock).toHaveBeenCalledWith(TauriCommand.OpenMovieFile, {
                path: availableFile.path,
           });
           expect((await screen.findByRole("alert")).textContent).toContain(
-               "Movie file is unavailable",
+               MockError.MovieUnavailable,
           );
      });
 });

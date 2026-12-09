@@ -22,4 +22,12 @@ pub enum LibraryError {
     LockPoisoned,
     #[error("invalid stored availability value: {0}")]
     InvalidAvailability(String),
+    #[error("invalid stored media type value: {0}")]
+    InvalidMediaType(String),
+    #[error("media folder '{path}' is already registered as {existing}, not {requested}")]
+    RootTypeConflict {
+        path: String,
+        existing: &'static str,
+        requested: &'static str,
+    },
 }

@@ -4,11 +4,14 @@ use std::{
     sync::Mutex,
 };
 
-use crate::movie::{FileStatus, MovieFile};
+use crate::media::{
+    tv_show::{TvShow, TvShowDetails},
+    FileStatus, MediaFile, MediaType,
+};
 
 use super::{
     error::LibraryError,
-    scanner::{scan_roots, ScanSummary},
+    scanner::{scan_roots, tv_scan_outcome, ScanSummary},
     LibraryRepository, LibraryRoot,
 };
 
@@ -54,20 +57,28 @@ impl LibraryState {
         }
     }
 
-    pub fn list_roots(&self) -> Result<Vec<LibraryRoot>, LibraryError> {
-        self.with_repository(LibraryRepository::list_roots)
+    pub fn list_roots(&self, media_type: MediaType) -> Result<Vec<LibraryRoot>, LibraryError> {
+        self.with_repository(|repository| repository.list_roots(media_type))
     }
 
-    pub fn add_root(&self, path: &str) -> Result<LibraryRoot, LibraryError> {
-        self.with_repository(|repository| repository.add_root(Path::new(path)))
+    pub fn add_root(&self, path: &str, media_type: MediaType) -> Result<LibraryRoot, LibraryError> {
+        self.with_repository(|repository| repository.add_root(Path::new(path), media_type))
     }
 
-    pub fn remove_root(&self, path: &str) -> Result<(), LibraryError> {
-        self.with_repository(|repository| repository.remove_root(Path::new(path)))
+    pub fn remove_root(&self, path: &str, media_type: MediaType) -> Result<(), LibraryError> {
+        self.with_repository(|repository| repository.remove_root(Path::new(path), media_type))
     }
 
-    pub fn list_movie_files(&self) -> Result<Vec<MovieFile>, LibraryError> {
+    pub fn list_movie_files(&self) -> Result<Vec<MediaFile>, LibraryError> {
         self.with_repository(LibraryRepository::list_movie_files)
+    }
+
+    pub fn list_tv_shows(&self) -> Result<Vec<TvShow>, LibraryError> {
+        self.with_repository(LibraryRepository::list_tv_shows)
+    }
+
+    pub fn get_tv_show(&self, show_id: i64) -> Result<Option<TvShowDetails>, LibraryError> {
+        self.with_repository(|repository| repository.get_tv_show(show_id))
     }
 
     pub fn upsert_movie_file(
@@ -75,7 +86,7 @@ impl LibraryState {
         path: &str,
         file_size_bytes: Option<u64>,
         availability: FileStatus,
-    ) -> Result<MovieFile, LibraryError> {
+    ) -> Result<MediaFile, LibraryError> {
         self.with_repository(|repository| {
             repository.upsert_movie_file(Path::new(path), file_size_bytes, availability)
         })
@@ -91,16 +102,63 @@ impl LibraryState {
         })
     }
 
-    pub fn scan_movie_files(&self) -> Result<ScanSummary, LibraryError> {
-        let roots = self.list_roots()?;
+    pub fn set_tv_episode_file_availability(
+        &self,
+        path: &str,
+        availability: FileStatus,
+    ) -> Result<(), LibraryError> {
+        self.with_repository(|repository| {
+            repository.set_tv_episode_file_availability(Path::new(path), availability)
+        })
+    }
+
+    pub fn scan_library(&self, media_type: MediaType) -> Result<ScanSummary, LibraryError> {
+        let roots = self.list_roots(media_type)?;
         let scan = scan_roots(&roots);
-        let files_discovered = scan.files.len();
-        let roots_total = scan.roots_total;
-        let roots_scanned = scan.completed_root_keys.len();
-        let error_count = scan.error_count;
-        let errors = scan.errors.clone();
-        let files_marked_missing =
-            self.with_repository_mut(|repository| repository.apply_scan(&scan))?;
+        let (
+            files_discovered,
+            files_marked_missing,
+            roots_total,
+            roots_scanned,
+            error_count,
+            errors,
+        ) = match media_type {
+            MediaType::Movie => {
+                let files_discovered = scan.files.len();
+                let roots_total = scan.roots_total;
+                let roots_scanned = scan.completed_root_keys.len();
+                let error_count = scan.error_count;
+                let errors = scan.errors.clone();
+                let files_marked_missing =
+                    self.with_repository_mut(|repository| repository.apply_scan(&scan))?;
+                (
+                    files_discovered,
+                    files_marked_missing,
+                    roots_total,
+                    roots_scanned,
+                    error_count,
+                    errors,
+                )
+            }
+            MediaType::TvShow => {
+                let scan = tv_scan_outcome(scan);
+                let files_discovered = scan.episodes.len();
+                let roots_total = scan.roots_total;
+                let roots_scanned = scan.completed_root_keys.len();
+                let error_count = scan.error_count;
+                let errors = scan.errors.clone();
+                let files_marked_missing =
+                    self.with_repository_mut(|repository| repository.apply_tv_scan(&scan))?;
+                (
+                    files_discovered,
+                    files_marked_missing,
+                    roots_total,
+                    roots_scanned,
+                    error_count,
+                    errors,
+                )
+            }
+        };
 
         Ok(ScanSummary {
             roots_total,
@@ -185,12 +243,15 @@ mod tests {
     use tempfile::tempdir;
 
     use super::*;
+    use crate::test_support::TestFixture;
 
     #[test]
     fn initialization_errors_are_returned_instead_of_an_empty_library() {
-        let state = LibraryState::new(Err("app data directory unavailable".to_owned()));
+        let state = LibraryState::new(Err(TestFixture::AppDataDirectoryUnavailable
+            .as_str()
+            .to_owned()));
 
-        let error = state.list_roots().unwrap_err();
+        let error = state.list_roots(MediaType::Movie).unwrap_err();
         assert!(matches!(error, LibraryError::StorageUnavailable(_)));
         assert!(state.retry_initialization().is_err());
     }
@@ -198,34 +259,46 @@ mod tests {
     #[test]
     fn retry_initialization_recovers_after_the_database_becomes_valid() {
         let directory = tempdir().unwrap();
-        let database_path: PathBuf = directory.path().join("library.sqlite3");
-        fs::write(&database_path, b"not a sqlite database").unwrap();
+        let database_path: PathBuf = directory
+            .path()
+            .join(TestFixture::LibraryDatabaseFilename.as_str());
+        fs::write(
+            &database_path,
+            TestFixture::InvalidSqliteDatabase.as_bytes(),
+        )
+        .unwrap();
         let state = LibraryState::new(Ok(database_path.clone()));
 
         assert!(matches!(
-            state.list_roots(),
+            state.list_roots(MediaType::Movie),
             Err(LibraryError::StorageUnavailable(_))
         ));
 
         fs::remove_file(&database_path).unwrap();
         state.retry_initialization().unwrap();
 
-        assert!(state.list_roots().unwrap().is_empty());
+        assert!(state.list_roots(MediaType::Movie).unwrap().is_empty());
     }
 
     #[test]
     fn scan_indexes_nested_files_and_deduplicates_overlapping_roots() {
         let directory = tempdir().unwrap();
-        let state = LibraryState::new(Ok(directory.path().join("library.sqlite3")));
+        let state = LibraryState::new(Ok(directory
+            .path()
+            .join(TestFixture::LibraryDatabaseFilename.as_str())));
         let root_path = directory.path().join("movies");
         let nested_path = root_path.join("nested");
         fs::create_dir_all(&nested_path).unwrap();
         let movie_path = nested_path.join("Movie.MKV");
         fs::write(&movie_path, b"movie").unwrap();
-        state.add_root(root_path.to_str().unwrap()).unwrap();
-        state.add_root(nested_path.to_str().unwrap()).unwrap();
+        state
+            .add_root(root_path.to_str().unwrap(), MediaType::Movie)
+            .unwrap();
+        state
+            .add_root(nested_path.to_str().unwrap(), MediaType::Movie)
+            .unwrap();
 
-        let summary = state.scan_movie_files().unwrap();
+        let summary = state.scan_library(MediaType::Movie).unwrap();
 
         assert_eq!(summary.roots_scanned, 2);
         assert_eq!(summary.files_discovered, 1);
@@ -235,16 +308,20 @@ mod tests {
     #[test]
     fn scan_keeps_entries_when_a_selected_root_cannot_be_traversed() {
         let directory = tempdir().unwrap();
-        let state = LibraryState::new(Ok(directory.path().join("library.sqlite3")));
+        let state = LibraryState::new(Ok(directory
+            .path()
+            .join(TestFixture::LibraryDatabaseFilename.as_str())));
         let root_path = directory.path().join("movies");
         fs::create_dir(&root_path).unwrap();
         let movie_path = root_path.join("Movie.mkv");
         fs::write(&movie_path, b"movie").unwrap();
-        state.add_root(root_path.to_str().unwrap()).unwrap();
-        state.scan_movie_files().unwrap();
+        state
+            .add_root(root_path.to_str().unwrap(), MediaType::Movie)
+            .unwrap();
+        state.scan_library(MediaType::Movie).unwrap();
         fs::remove_dir_all(&root_path).unwrap();
 
-        let summary = state.scan_movie_files().unwrap();
+        let summary = state.scan_library(MediaType::Movie).unwrap();
 
         assert_eq!(summary.roots_scanned, 0);
         assert_eq!(summary.error_count, 1);
@@ -255,9 +332,52 @@ mod tests {
     }
 
     #[test]
+    fn tv_scans_build_seasons_and_episodes_without_touching_movies() {
+        let directory = tempdir().unwrap();
+        let state = LibraryState::new(Ok(directory
+            .path()
+            .join(TestFixture::LibraryDatabaseFilename.as_str())));
+        let movies = directory.path().join("movies");
+        let tv_root = directory.path().join("tv");
+        fs::create_dir_all(&movies).unwrap();
+        let season = tv_root
+            .join(TestFixture::ExampleShowTitle.as_str())
+            .join("Season 1");
+        fs::create_dir_all(&season).unwrap();
+        fs::write(movies.join(TestFixture::MovieFilename.as_str()), b"movie").unwrap();
+        fs::write(season.join("Example.Show.S01E01.mkv"), b"episode").unwrap();
+        fs::write(season.join("S01E02.mp4"), b"episode").unwrap();
+        state
+            .add_root(movies.to_str().unwrap(), MediaType::Movie)
+            .unwrap();
+        state
+            .add_root(tv_root.to_str().unwrap(), MediaType::TvShow)
+            .unwrap();
+
+        let movie_summary = state.scan_library(MediaType::Movie).unwrap();
+        assert_eq!(movie_summary.files_discovered, 1);
+        assert!(state.list_tv_shows().unwrap().is_empty());
+
+        let tv_summary = state.scan_library(MediaType::TvShow).unwrap();
+        assert_eq!(tv_summary.files_discovered, 2);
+        assert_eq!(state.list_movie_files().unwrap().len(), 1);
+
+        let shows = state.list_tv_shows().unwrap();
+        assert_eq!(shows.len(), 1);
+        assert_eq!(shows[0].title, TestFixture::ExampleShowTitle.as_str());
+        let details = state.get_tv_show(shows[0].id).unwrap().unwrap();
+        assert_eq!(details.seasons.len(), 1);
+        assert_eq!(details.seasons[0].season_number, 1);
+        assert_eq!(details.seasons[0].episodes.len(), 2);
+        assert_eq!(details.seasons[0].episodes[0].files.len(), 1);
+    }
+
+    #[test]
     fn direct_missing_file_checks_update_persisted_availability() {
         let directory = tempdir().unwrap();
-        let state = LibraryState::new(Ok(directory.path().join("library.sqlite3")));
+        let state = LibraryState::new(Ok(directory
+            .path()
+            .join(TestFixture::LibraryDatabaseFilename.as_str())));
         let path = directory.path().join("Movie.mkv");
         fs::write(&path, b"movie").unwrap();
         state

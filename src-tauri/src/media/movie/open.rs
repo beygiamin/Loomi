@@ -69,6 +69,7 @@ mod tests {
     use tempfile::tempdir;
 
     use super::*;
+    use crate::test_support::TestFixture;
 
     #[test]
     fn available_files_are_passed_to_the_external_opener() {
@@ -99,8 +100,7 @@ mod tests {
         })
         .unwrap_err();
 
-        assert!(error.confirms_unavailable());
-        assert!(error.to_string().contains("moved or deleted"));
+        assert!(matches!(error, MovieOpenError::Missing { .. }));
         assert!(!opener_called.get());
     }
 
@@ -111,13 +111,16 @@ mod tests {
         fs::write(&path, b"movie").unwrap();
 
         let error = open_movie_file(path.to_str().unwrap(), |_| {
-            Err("simulated operating system error".to_owned())
+            Err(TestFixture::SimulatedOperatingSystemError
+                .as_str()
+                .to_owned())
         })
         .unwrap_err();
 
-        let message = error.to_string();
-        assert!(message.contains("system's default application"));
-        assert!(message.contains("simulated operating system error"));
-        assert!(message.contains("default player is configured"));
+        assert!(matches!(
+            error,
+            MovieOpenError::Launch { message, .. }
+                if message == TestFixture::SimulatedOperatingSystemError.as_str()
+        ));
     }
 }
