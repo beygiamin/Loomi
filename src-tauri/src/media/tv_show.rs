@@ -222,33 +222,37 @@ mod tests {
     use std::path::Path;
 
     use super::{open_episode_file, parse_episode_path};
+    use crate::test_support::TestFixture;
 
     #[test]
     fn parses_sxxexx_and_x_separated_filenames() {
+        let show_title = TestFixture::ExampleShowTitle.as_str();
         assert_eq!(
             parse_episode_path(Path::new("/tv/Example.Show.S01E02.mkv")),
-            Some(("Example Show".to_owned(), 1, 2))
+            Some((show_title.to_owned(), 1, 2))
         );
         assert_eq!(
-            parse_episode_path(Path::new("/tv/Example Show/2x03.mp4")),
-            Some(("Example Show".to_owned(), 2, 3))
+            parse_episode_path(Path::new(&format!("/tv/{show_title}/2x03.mp4"))),
+            Some((show_title.to_owned(), 2, 3))
         );
     }
 
     #[test]
     fn falls_back_to_show_folder_when_filename_has_no_title_prefix() {
+        let show_title = TestFixture::ExampleShowTitle.as_str();
         assert_eq!(
-            parse_episode_path(Path::new("/tv/Example Show/Season 1/S01E01.mkv")),
-            Some(("Example Show".to_owned(), 1, 1))
+            parse_episode_path(Path::new(&format!("/tv/{show_title}/Season 1/S01E01.mkv"))),
+            Some((show_title.to_owned(), 1, 1))
         );
         assert_eq!(parse_episode_path(Path::new("/tv/movie.mkv")), None);
     }
 
     #[test]
     fn normalizes_filename_separators_in_show_titles() {
+        let show_title = TestFixture::ExampleShowTitle.as_str();
         assert_eq!(
             parse_episode_path(Path::new("/tv/Example__Show.S01E01.mkv")),
-            Some(("Example Show".to_owned(), 1, 1))
+            Some((show_title.to_owned(), 1, 1))
         );
     }
 

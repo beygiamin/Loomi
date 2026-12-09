@@ -14,6 +14,11 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({ open: openMock }));
 
 import Settings from "./Settings";
 import { MediaLibraryProvider } from "@/features/media/MediaLibraryProvider";
+import {
+     MockError,
+     TauriCommand,
+     TestUiText,
+} from "@/test/testConstants";
 
 describe("Settings media folders", () => {
      beforeEach(() => {
@@ -28,7 +33,7 @@ describe("Settings media folders", () => {
      it("loads saved folders from the persistent library", async () => {
           invokeMock.mockImplementation(async (command, args) => {
                if (
-                    command === "list_library_roots" &&
+                    command === TauriCommand.ListLibraryRoots &&
                     args?.mediaType === "movie"
                ) {
                     return [
@@ -50,7 +55,7 @@ describe("Settings media folders", () => {
           );
 
           expect(await screen.findByText("/media/movies")).toBeTruthy();
-          expect(invokeMock).toHaveBeenCalledWith("list_library_roots", {
+          expect(invokeMock).toHaveBeenCalledWith(TauriCommand.ListLibraryRoots, {
                mediaType: "movie",
           });
      });
@@ -74,11 +79,11 @@ describe("Settings media folders", () => {
                selectFolderButton,
           );
 
-          expect(invokeMock).toHaveBeenCalledWith("add_library_root", {
+          expect(invokeMock).toHaveBeenCalledWith(TauriCommand.AddLibraryRoot, {
                path: "/media/movies",
                mediaType: "movie",
           });
-          expect(invokeMock).toHaveBeenCalledWith("scan_library", {
+          expect(invokeMock).toHaveBeenCalledWith(TauriCommand.ScanLibrary, {
                mediaType: "movie",
           });
      });
@@ -100,11 +105,11 @@ describe("Settings media folders", () => {
           });
           await userEvent.click(button);
 
-          expect(invokeMock).toHaveBeenCalledWith("add_library_root", {
+          expect(invokeMock).toHaveBeenCalledWith(TauriCommand.AddLibraryRoot, {
                path: "/media/tv",
                mediaType: "tv_show",
           });
-          expect(invokeMock).toHaveBeenCalledWith("scan_library", {
+          expect(invokeMock).toHaveBeenCalledWith(TauriCommand.ScanLibrary, {
                mediaType: "tv_show",
           });
      });
@@ -113,10 +118,10 @@ describe("Settings media folders", () => {
           let listAttempts = 0;
           invokeMock.mockImplementation(async command => {
                if (
-                    command === "list_library_roots" &&
+                    command === TauriCommand.ListLibraryRoots &&
                     listAttempts++ === 0
                ) {
-                    throw new Error("database unavailable");
+                    throw new Error(MockError.DatabaseUnavailable);
                }
 
                return [];
@@ -128,10 +133,13 @@ describe("Settings media folders", () => {
                </MediaLibraryProvider>,
           );
 
+          const alerts = await screen.findAllByRole("alert");
           expect(
-               await screen.findByText(/database unavailable/),
-          ).toBeTruthy();
-          expect(screen.queryByText("No folder selected")).toBeNull();
+               alerts.some(alert =>
+                    alert.textContent?.includes(MockError.DatabaseUnavailable),
+               ),
+          ).toBe(true);
+          expect(screen.queryByText(TestUiText.NoFolderSelected)).toBeNull();
           expect(
                screen.getByRole("button", { name: "Add Movies folder" }).hasAttribute(
                     "disabled",
@@ -139,12 +147,14 @@ describe("Settings media folders", () => {
           ).toBe(true);
 
           await userEvent.click(
-               screen.getByRole("button", { name: "Retry storage" }),
+               screen.getByRole("button", { name: TestUiText.RetryStorage }),
           );
 
           expect(
-               await screen.findAllByText("No folder selected"),
+               await screen.findAllByText(TestUiText.NoFolderSelected),
           ).toHaveLength(2);
-          expect(invokeMock).toHaveBeenCalledWith("retry_library_storage");
+          expect(invokeMock).toHaveBeenCalledWith(
+               TauriCommand.RetryLibraryStorage,
+          );
      });
 });

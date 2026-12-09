@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MediaLibraryProvider } from "@/features/media/MediaLibraryProvider";
 import { changeAppLanguage, DEFAULT_LOCALE } from "@/i18n";
 import TvShowDetails from "./TvShowDetails";
+import { TauriCommand } from "@/test/testConstants";
 
 const { invokeMock } = vi.hoisted(() => ({
      invokeMock: vi.fn<
@@ -60,16 +61,16 @@ describe("TV show details", () => {
           invokeMock.mockReset();
           await changeAppLanguage(DEFAULT_LOCALE);
           invokeMock.mockImplementation(async command => {
-               if (command === "scan_library") {
+               if (command === TauriCommand.ScanLibrary) {
                     return scanSummary;
                }
-               if (command === "list_movie_files") {
+               if (command === TauriCommand.ListMovieFiles) {
                     return [];
                }
-               if (command === "list_tv_shows") {
+               if (command === TauriCommand.ListTvShows) {
                     return [showDetails];
                }
-               if (command === "get_tv_show") {
+               if (command === TauriCommand.GetTvShow) {
                     return showDetails;
                }
                return undefined;
@@ -104,8 +105,11 @@ describe("TV show details", () => {
           ).toBeTruthy();
           await user.click(await screen.findByRole("button", { name: "Open" }));
 
-          expect(invokeMock).toHaveBeenCalledWith("open_tv_episode_file", {
-               path: "/tv/Example.Show.S01E01.mkv",
-          });
+          expect(invokeMock).toHaveBeenCalledWith(
+               TauriCommand.OpenTvEpisodeFile,
+               {
+                    path: "/tv/Example.Show.S01E01.mkv",
+               },
+          );
      });
 });

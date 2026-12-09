@@ -11,10 +11,11 @@ import Movies from "@/features/movies/pages/Movies";
 import NotFound from "@/features/not-found/pages/NotFound";
 import Search from "@/features/search/pages/Search";
 import { changeAppLanguage, DEFAULT_LOCALE } from "./index";
+import { TauriCommand } from "@/test/testConstants";
 
 const { invokeMock } = vi.hoisted(() => ({
      invokeMock: vi.fn(async (command: string) => {
-          if (command === "scan_library") {
+          if (command === TauriCommand.ScanLibrary) {
                return {
                     rootsTotal: 1,
                     rootsScanned: 1,
@@ -25,7 +26,7 @@ const { invokeMock } = vi.hoisted(() => ({
                };
           }
 
-          if (command === "list_movie_files") {
+          if (command === TauriCommand.ListMovieFiles) {
                return [
                     {
                          id: 42,
@@ -37,7 +38,7 @@ const { invokeMock } = vi.hoisted(() => ({
                ];
           }
 
-          if (command === "list_tv_shows") {
+          if (command === TauriCommand.ListTvShows) {
                return [];
           }
 

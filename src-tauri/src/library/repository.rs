@@ -555,9 +555,10 @@ mod tests {
     use tempfile::tempdir;
 
     use super::*;
+    use crate::test_support::TestFixture;
 
     fn database_path(directory: &Path) -> PathBuf {
-        directory.join("library.sqlite3")
+        directory.join(TestFixture::LibraryDatabaseFilename.as_str())
     }
 
     #[test]
@@ -565,7 +566,7 @@ mod tests {
         let directory = tempdir().unwrap();
         let database_path = database_path(directory.path());
         let root_path = directory.path().join("movies");
-        let file_path = root_path.join("A Movie.mkv");
+        let file_path = root_path.join(TestFixture::MovieFilename.as_str());
 
         {
             let repository = LibraryRepository::open(&database_path).unwrap();
@@ -585,7 +586,7 @@ mod tests {
             vec![MediaFile {
                 id: 1,
                 path: file_path.to_string_lossy().into_owned(),
-                filename: "A Movie.mkv".to_owned(),
+                filename: TestFixture::MovieFilename.as_str().to_owned(),
                 file_size_bytes: Some(1234),
                 availability: FileStatus::Available,
             }]
@@ -783,7 +784,7 @@ mod tests {
     fn initialization_failure_does_not_replace_the_database_file() {
         let directory = tempdir().unwrap();
         let database_path = database_path(directory.path());
-        let original_contents = b"not a sqlite database";
+        let original_contents = TestFixture::InvalidSqliteDatabase.as_bytes();
         fs::write(&database_path, original_contents).unwrap();
 
         assert!(LibraryRepository::open(&database_path).is_err());

@@ -4,10 +4,10 @@ import { AppRouter } from "@/app/router";
 
 export function App() {
      return (
-          <AppProviders>
-               <ErrorBoundary>
+          <ErrorBoundary>
+               <AppProviders>
                     <AppRouter />
-               </ErrorBoundary>
-          </AppProviders>
+               </AppProviders>
+          </ErrorBoundary>
      );
 }
