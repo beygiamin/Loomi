@@ -1,10 +1,15 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { ArrowLeft, Play } from "lucide-react";
-import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button/Button";
+import {
+     Card,
+     CardContent,
+     CardFooter,
+     CardHeader,
+} from "@/components/ui/card";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
 
 export default function MovieDetails() {
@@ -64,58 +69,63 @@ export default function MovieDetails() {
                          {t("pages.movies.loadError")} {loadError.movie}
                     </p>
                ) : file ? (
-                    <div className="flex flex-col gap-4 rounded-lg border border-border p-6">
-                         <h2 className="text-lg font-semibold">
-                              {file.filename}
-                         </h2>
-                         <dl className="flex flex-col gap-4">
-                              <div className="flex flex-col gap-1">
-                                   <dt className="type-field-label">
-                                        {t("pages.movieDetails.path")}
-                                   </dt>
-                                   <dd className="break-all text-sm" dir="ltr">
-                                        {file.path}
-                                   </dd>
-                              </div>
-                              <div className="flex flex-col gap-1">
-                                   <dt className="type-field-label">
-                                        {t("pages.movieDetails.fileSize")}
-                                   </dt>
-                                   <dd>
-                                        {file.fileSizeBytes === null
-                                             ? t(
-                                                    "pages.movieDetails.unknownFileSize",
-                                               )
-                                             : t(
-                                                    file.fileSizeBytes === 1
-                                                       ? "pages.movieDetails.bytes.one"
-                                                       : "pages.movieDetails.bytes.other",
-                                                    {
-                                                         count: file.fileSizeBytes,
-                                                    },
-                                               )}
-                                   </dd>
-                              </div>
-                              <div className="flex flex-col gap-1">
-                                   <dt className="type-field-label">
-                                        {t("pages.movieDetails.availability")}
-                                   </dt>
-                                   <dd>
-                                        {t(
-                                             `pages.movies.availability.${file.availability}`,
-                                        )}
-                                   </dd>
-                              </div>
-                         </dl>
-                         <Button
-                              className="self-start"
-                              onClick={() => void openFile()}
-                              type="button"
-                         >
-                              <Play data-icon="inline-start" />
-                              {t("pages.movies.open")}
-                         </Button>
-                    </div>
+                    <Card className="gap-4 rounded-lg border border-border bg-transparent py-6 shadow-none ring-0">
+                         <CardHeader className="px-6">
+                              <h2 className="text-lg font-semibold">
+                                   {file.filename}
+                              </h2>
+                         </CardHeader>
+                         <CardContent className="px-6">
+                              <dl className="flex flex-col gap-4">
+                                   <div className="flex flex-col gap-1">
+                                        <dt className="type-field-label">
+                                             {t("pages.movieDetails.path")}
+                                        </dt>
+                                        <dd className="break-all text-sm" dir="ltr">
+                                             {file.path}
+                                        </dd>
+                                   </div>
+                                   <div className="flex flex-col gap-1">
+                                        <dt className="type-field-label">
+                                             {t("pages.movieDetails.fileSize")}
+                                        </dt>
+                                        <dd>
+                                             {file.fileSizeBytes === null
+                                                  ? t(
+                                                         "pages.movieDetails.unknownFileSize",
+                                                    )
+                                                  : t(
+                                                         file.fileSizeBytes === 1
+                                                              ? "pages.movieDetails.bytes.one"
+                                                              : "pages.movieDetails.bytes.other",
+                                                         {
+                                                              count: file.fileSizeBytes,
+                                                         },
+                                                    )}
+                                        </dd>
+                                   </div>
+                                   <div className="flex flex-col gap-1">
+                                        <dt className="type-field-label">
+                                             {t("pages.movieDetails.availability")}
+                                        </dt>
+                                        <dd>
+                                             {t(
+                                                  `pages.movies.availability.${file.availability}`,
+                                             )}
+                                        </dd>
+                                   </div>
+                              </dl>
+                         </CardContent>
+                         <CardFooter className="border-0 bg-transparent px-6 pt-0 pb-0">
+                              <Button
+                                   onClick={() => void openFile()}
+                                   type="button"
+                              >
+                                   <Play data-icon="inline-start" />
+                                   {t("pages.movies.open")}
+                              </Button>
+                         </CardFooter>
+                    </Card>
                ) : (
                     <p>{t("pages.movieDetails.notFound")}</p>
                )}

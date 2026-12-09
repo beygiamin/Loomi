@@ -3,6 +3,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button/Button";
+import {
+     Empty,
+     EmptyDescription,
+     EmptyHeader,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/Input";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
 import { MovieGrid } from "../components/MovieGrid";
@@ -94,9 +99,21 @@ export default function Movies() {
                          {t("pages.movies.loadError")} {movieLoadError}
                     </p>
                ) : files.length === 0 ? (
-                    <p>{t("pages.movies.empty")}</p>
+                    <Empty className="items-start justify-start gap-0 border-0 p-0 text-start">
+                         <EmptyHeader className="items-start gap-0">
+                              <EmptyDescription className="text-start text-foreground">
+                                   {t("pages.movies.empty")}
+                              </EmptyDescription>
+                         </EmptyHeader>
+                    </Empty>
                ) : matchingFiles.length === 0 ? (
-                    <p>{t("pages.movies.noSearchResults")}</p>
+                    <Empty className="items-start justify-start gap-0 border-0 p-0 text-start">
+                         <EmptyHeader className="items-start gap-0">
+                              <EmptyDescription className="text-start text-foreground">
+                                   {t("pages.movies.noSearchResults")}
+                              </EmptyDescription>
+                         </EmptyHeader>
+                    </Empty>
                ) : (
                     <MovieGrid
                          files={matchingFiles}

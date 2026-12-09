@@ -4,10 +4,12 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOpen, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button/Button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import styles from "./Settings.module.css";
 import {
      Select,
      SelectContent,
+     SelectGroup,
      SelectItem,
      SelectTrigger,
      SelectValue,
@@ -197,14 +199,16 @@ export default function Settings() {
                                         <SelectValue />
                                    </SelectTrigger>
                                    <SelectContent align="start">
-                                        {languages.map(language => (
-                                             <SelectItem
-                                                  key={language.value}
-                                                  value={language.value}
-                                             >
-                                                  {language.label}
-                                             </SelectItem>
-                                        ))}
+                                        <SelectGroup>
+                                             {languages.map(language => (
+                                                  <SelectItem
+                                                       key={language.value}
+                                                       value={language.value}
+                                                  >
+                                                       {language.label}
+                                                  </SelectItem>
+                                             ))}
+                                        </SelectGroup>
                                    </SelectContent>
                               </Select>
                               {languageError && (
@@ -389,12 +393,13 @@ export default function Settings() {
                                    </p>
                               )}
                               {storageError && (
-                                   <div
-                                        aria-live="assertive"
+                                   <Alert
+                                        variant="destructive"
                                         className={styles.storageError}
-                                        role="alert"
                                    >
-                                        <p>{storageError}</p>
+                                        <AlertDescription className="text-destructive">
+                                             {storageError}
+                                        </AlertDescription>
                                         <Button
                                              disabled={isUpdatingRoots}
                                              onClick={retryStorageInitialization}
@@ -403,7 +408,7 @@ export default function Settings() {
                                         >
                                              {t("settings.mediaFolder.retry")}
                                         </Button>
-                                   </div>
+                                   </Alert>
                               )}
                          </div>
                     </div>

@@ -53,6 +53,19 @@ const showDetails = {
                     },
                ],
           },
+          {
+               seasonNumber: 2,
+               episodes: [
+                    {
+                         id: 14,
+                         seasonNumber: 2,
+                         episodeNumber: 1,
+                         title: "Finale",
+                         overview: null,
+                         files: [],
+                    },
+               ],
+          },
      ],
 };
 
@@ -111,5 +124,33 @@ describe("TV show details", () => {
                     path: "/tv/Example.Show.S01E01.mkv",
                },
           );
+     });
+
+     it("updates the episode list when another season is selected", async () => {
+          const user = userEvent.setup();
+          render(
+               <MediaLibraryProvider>
+                    <MemoryRouter initialEntries={["/tv-shows/7"]}>
+                         <Routes>
+                              <Route
+                                   element={<TvShowDetails />}
+                                   path="/tv-shows/:id"
+                              />
+                         </Routes>
+                    </MemoryRouter>
+               </MediaLibraryProvider>,
+          );
+
+          expect(await screen.findByText("Episode 1: Episode 1")).toBeTruthy();
+
+          const seasonSelect = screen.getByRole("combobox", {
+               name: "Season",
+          });
+          await user.click(seasonSelect);
+          await user.keyboard("{ArrowDown}");
+          await user.click(await screen.findByRole("option", { name: "Season 2" }));
+
+          expect(await screen.findByText("Episode 1: Finale")).toBeTruthy();
+          expect(screen.queryByText("Episode 1: Episode 1")).toBeNull();
      });
 });

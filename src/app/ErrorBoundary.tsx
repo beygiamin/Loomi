@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import i18n from "@/i18n";
+import { Button } from "@/components/ui/button/Button";
 
 type ErrorBoundaryProps = {
      children: ReactNode;
@@ -30,13 +31,14 @@ export class ErrorBoundary extends Component<
                          <h1 className="text-lg font-semibold">
                               {i18n.t("common.somethingWentWrong")}
                          </h1>
-                         <button
+                         <Button
                               className="layout-error-action"
                               onClick={() => window.location.reload()}
                               type="button"
+                              variant="outline"
                          >
                               {i18n.t("common.tryAgain")}
-                         </button>
+                         </Button>
                     </main>
                );
           }

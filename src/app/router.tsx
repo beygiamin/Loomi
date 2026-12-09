@@ -5,6 +5,7 @@ import {
 } from "react-router-dom";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button/Button";
 import { AppShell } from "@/components/layout/AppShell";
 
 function RouteLoadingFallback() {
@@ -38,13 +39,14 @@ function RouteErrorFallback() {
                <h1 className="text-lg font-semibold">
                     {t("common.somethingWentWrong")}
                </h1>
-               <button
+               <Button
                     className="layout-error-action"
                     onClick={() => window.location.reload()}
                     type="button"
+                    variant="outline"
                >
                     {t("common.tryAgain")}
-               </button>
+               </Button>
           </div>
      );
 }

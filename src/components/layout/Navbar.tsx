@@ -1,6 +1,15 @@
 import { ThemeSwitcher } from "@/components/ui/theme-switcher/ThemeSwitcher";
+import type { NavigationItem } from "@/types/navigation";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
+
+const navigationItems: readonly NavigationItem[] = [
+     { to: "/", label: "navigation.home" },
+     { to: "/movies", label: "navigation.movies" },
+     { to: "/tv-shows", label: "navigation.tvShows" },
+     { to: "/search", label: "navigation.search" },
+     { to: "/settings", label: "navigation.settings" },
+];
 
 export function Navbar() {
      const { t } = useTranslation();
@@ -8,71 +17,27 @@ export function Navbar() {
      return (
           <nav
                aria-label={t("navigation.ariaLabel")}
-               className="flex flex-wrap items-center justify-center gap-2 text-xs sm:gap-4 sm:text-sm"
+               className="flex min-w-0 items-center gap-1 text-xs sm:justify-center sm:gap-4 sm:text-sm"
           >
-               <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-2">
-                    <NavLink
-                         className={({ isActive }) =>
-                              `rounded-md px-2 py-1.5 transition-colors hover:bg-muted hover:text-foreground sm:px-3 ${
-                                   isActive
-                                        ? "bg-accent text-accent-foreground"
-                                        : "text-muted-foreground"
-                              }`
-                         }
-                         end
-                         to="/"
-                    >
-                         {t("navigation.home")}
-                    </NavLink>
-                    <NavLink
-                         className={({ isActive }) =>
-                              `rounded-md px-2 py-1.5 transition-colors hover:bg-muted hover:text-foreground sm:px-3 ${
-                                   isActive
-                                        ? "bg-accent text-accent-foreground"
-                                        : "text-muted-foreground"
-                              }`
-                         }
-                         to="/movies"
-                    >
-                         {t("navigation.movies")}
-                    </NavLink>
-                    <NavLink
-                         className={({ isActive }) =>
-                              `rounded-md px-2 py-1.5 transition-colors hover:bg-muted hover:text-foreground sm:px-3 ${
-                                   isActive
-                                        ? "bg-accent text-accent-foreground"
-                                        : "text-muted-foreground"
-                              }`
-                         }
-                         to="/tv-shows"
-                    >
-                         {t("navigation.tvShows")}
-                    </NavLink>
-                    <NavLink
-                         className={({ isActive }) =>
-                              `rounded-md px-2 py-1.5 transition-colors hover:bg-muted hover:text-foreground sm:px-3 ${
-                                   isActive
-                                        ? "bg-accent text-accent-foreground"
-                                        : "text-muted-foreground"
-                              }`
-                         }
-                         to="/search"
-                    >
-                         {t("navigation.search")}
-                    </NavLink>
-                    <NavLink
-                         className={({ isActive }) =>
-                              `rounded-md px-2 py-1.5 transition-colors hover:bg-muted hover:text-foreground sm:px-3 ${
-                                   isActive
-                                        ? "bg-accent text-accent-foreground"
-                                        : "text-muted-foreground"
-                              }`
-                         }
-                         to="/settings"
-                    >
-                         {t("navigation.settings")}
-                    </NavLink>
-               </div>
+               <ul className="grid min-w-0 flex-1 grid-cols-5 gap-1 sm:flex sm:flex-wrap sm:justify-center sm:gap-2">
+                    {navigationItems.map(item => (
+                         <li className="min-w-0" key={item.to}>
+                              <NavLink
+                                   className={({ isActive }) =>
+                                        `block min-w-0 break-words rounded-md px-1 py-1.5 text-center leading-tight transition-colors hover:bg-muted hover:text-foreground sm:px-3 ${
+                                             isActive
+                                                  ? "bg-accent text-accent-foreground"
+                                                  : "text-muted-foreground"
+                                        }`
+                                   }
+                                   end={item.to === "/"}
+                                   to={item.to}
+                              >
+                                   {t(item.label)}
+                              </NavLink>
+                         </li>
+                    ))}
+               </ul>
                <ThemeSwitcher />
           </nav>
      );

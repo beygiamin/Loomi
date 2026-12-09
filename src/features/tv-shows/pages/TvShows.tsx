@@ -3,6 +3,17 @@ import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button/Button";
+import {
+     Card,
+     CardContent,
+     CardHeader,
+     CardTitle,
+} from "@/components/ui/card";
+import {
+     Empty,
+     EmptyDescription,
+     EmptyHeader,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/Input";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
 
@@ -65,30 +76,47 @@ export default function TvShows() {
                          {t("pages.tvShows.loadError")} {loadError.tv_show}
                     </p>
                ) : tvShows.length === 0 ? (
-                    <p>{t("pages.tvShows.empty")}</p>
+                    <Empty className="items-start justify-start gap-0 border-0 p-0 text-start">
+                         <EmptyHeader className="items-start gap-0">
+                              <EmptyDescription className="text-start text-foreground">
+                                   {t("pages.tvShows.empty")}
+                              </EmptyDescription>
+                         </EmptyHeader>
+                    </Empty>
                ) : matchingShows.length === 0 ? (
-                    <p>{t("pages.tvShows.noSearchResults")}</p>
+                    <Empty className="items-start justify-start gap-0 border-0 p-0 text-start">
+                         <EmptyHeader className="items-start gap-0">
+                              <EmptyDescription className="text-start text-foreground">
+                                   {t("pages.tvShows.noSearchResults")}
+                              </EmptyDescription>
+                         </EmptyHeader>
+                    </Empty>
                ) : (
                     <ul
                          aria-label={t("pages.tvShows.list")}
                          className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4"
                     >
                          {matchingShows.map(show => (
-                              <li
-                                   className="rounded-lg border border-border p-4"
-                                   key={show.id}
-                              >
-                                   <Link
-                                        className="font-medium hover:text-primary"
-                                        to={`/tv-shows/${show.id}`}
-                                   >
-                                        {show.title}
-                                   </Link>
-                                   {show.overview && (
-                                        <p className="mt-2 text-sm text-muted-foreground">
-                                             {show.overview}
-                                        </p>
-                                   )}
+                              <li key={show.id}>
+                                   <Card className="gap-0 rounded-lg border border-border bg-transparent py-4 shadow-none ring-0">
+                                        <CardHeader className="px-4">
+                                             <CardTitle className="text-sm font-medium">
+                                                  <Link
+                                                       className="hover:text-primary"
+                                                       to={`/tv-shows/${show.id}`}
+                                                  >
+                                                       {show.title}
+                                                  </Link>
+                                             </CardTitle>
+                                        </CardHeader>
+                                        {show.overview && (
+                                             <CardContent className="mt-2 px-4">
+                                                  <p className="text-sm text-muted-foreground">
+                                                       {show.overview}
+                                                  </p>
+                                             </CardContent>
+                                        )}
+                                   </Card>
                               </li>
                          ))}
                     </ul>
