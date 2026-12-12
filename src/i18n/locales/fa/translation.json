@@ -87,6 +87,7 @@
                "seasonOption": "فصل {{number}}",
                "episodes": "قسمت‌ها",
                "episodeHeading": "قسمت {{number}}: {{title}}",
+               "episodeHeadingGeneric": "قسمت {{number}}",
                "noEpisodes": "قسمتی برای این سریال شناسایی نشد.",
                "noFiles": "فایلی برای این قسمت در دسترس نیست."
           },

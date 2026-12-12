@@ -19,10 +19,11 @@ import {
 import { MediaFileCard } from "@/features/media/components/MediaFileCard";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
 import type { TvShowDetails as TvShowDetailsModel } from "@/features/media/types";
+import { getEpisodeTitle } from "@/features/tv-shows/utils/getEpisodeTitle";
 
 export default function TvShowDetails() {
      const { id } = useParams<{ id: string }>();
-     const { t } = useTranslation();
+     const { t, i18n } = useTranslation();
      const { refreshMedia } = useMediaLibrary();
      const [show, setShow] = useState<TvShowDetailsModel | null>(null);
      const [isLoading, setIsLoading] = useState(true);
@@ -182,13 +183,10 @@ export default function TvShowDetails() {
                                                   <Card className="gap-4 rounded-lg border border-border bg-transparent py-4 shadow-none ring-0">
                                                        <CardHeader className="px-4">
                                                             <h2 className="font-semibold">
-                                                                 {t(
-                                                                      "pages.tvShowDetails.episodeHeading",
-                                                                      {
-                                                                           number:
-                                                                                episode.episodeNumber,
-                                                                           title: episode.title,
-                                                                      },
+                                                                 {getEpisodeTitle(
+                                                                      episode,
+                                                                      i18n.resolvedLanguage ??
+                                                                           i18n.language,
                                                                  )}
                                                             </h2>
                                                             {episode.overview && (

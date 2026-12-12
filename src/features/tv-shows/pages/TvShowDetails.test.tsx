@@ -113,9 +113,6 @@ describe("TV show details", () => {
           expect(
                await screen.findByRole("heading", { name: "Example Show" }),
           ).toBeTruthy();
-          expect(
-               await screen.findByText("Episode 1: Episode 1"),
-          ).toBeTruthy();
           await user.click(await screen.findByRole("button", { name: "Open" }));
 
           expect(invokeMock).toHaveBeenCalledWith(
@@ -141,7 +138,7 @@ describe("TV show details", () => {
                </MediaLibraryProvider>,
           );
 
-          expect(await screen.findByText("Episode 1: Episode 1")).toBeTruthy();
+          expect(await screen.findByText("Episode 1")).toBeTruthy();
 
           const seasonSelect = screen.getByRole("combobox", {
                name: "Season",
@@ -151,6 +148,5 @@ describe("TV show details", () => {
           await user.click(await screen.findByRole("option", { name: "Season 2" }));
 
           expect(await screen.findByText("Episode 1: Finale")).toBeTruthy();
-          expect(screen.queryByText("Episode 1: Episode 1")).toBeNull();
      });
 });

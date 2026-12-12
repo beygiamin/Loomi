@@ -87,6 +87,7 @@
                "seasonOption": "Season {{number}}",
                "episodes": "Episodes",
                "episodeHeading": "Episode {{number}}: {{title}}",
+               "episodeHeadingGeneric": "Episode {{number}}",
                "noEpisodes": "No episodes were identified for this show.",
                "noFiles": "No media files are available for this episode."
           },
