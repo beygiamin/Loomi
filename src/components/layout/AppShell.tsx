@@ -1,18 +1,22 @@
 import { Outlet, useNavigation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { LibraryLoadingScreen } from "@/components/layout/LibraryLoadingScreen";
+import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
 import styles from "@/styles/layout.module.css";
 
 export function AppShell() {
      const navigation = useNavigation();
      const { t } = useTranslation();
+     const { isLoading } = useMediaLibrary();
 
      return (
           <div className={styles.appShell}>
                <Header />
                <main className={`${styles.container} ${styles.main}`}>
-                    {navigation.state === "loading" ? (
+                    {isLoading.movie || isLoading.tv_show ? (
+                         <LibraryLoadingScreen />
+                    ) : navigation.state === "loading" ? (
                          <div
                               aria-live="polite"
                               className={styles.loading}
@@ -24,7 +28,6 @@ export function AppShell() {
                          <Outlet />
                     )}
                </main>
-               <Footer />
           </div>
      );
 }

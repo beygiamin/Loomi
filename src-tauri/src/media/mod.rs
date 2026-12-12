@@ -14,6 +14,10 @@ pub enum MediaType {
 }
 
 impl MediaType {
+    /// Converts the media kind to its database representation.
+    ///
+    /// # Returns
+    /// The stable lowercase value stored in the database.
     pub(crate) fn as_database_value(self) -> &'static str {
         match self {
             Self::Movie => "movie",
@@ -21,6 +25,13 @@ impl MediaType {
         }
     }
 
+    /// Parses a database media-kind value.
+    ///
+    /// # Arguments
+    /// * `value` - Stored media-kind string to parse.
+    ///
+    /// # Returns
+    /// The matching media kind, or `None` for an unsupported value.
     pub(crate) fn from_database_value(value: &str) -> Option<Self> {
         match value {
             "movie" => Some(Self::Movie),

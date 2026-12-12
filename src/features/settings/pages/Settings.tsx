@@ -56,6 +56,9 @@ export default function Settings() {
           void loadRoots();
      }, []);
 
+     /** Loads the saved roots for both supported media types.
+      * @returns Whether the root lists were loaded successfully.
+      */
      async function loadRoots(): Promise<boolean> {
           setStorageError(null);
           setIsLoadingRoots(true);
@@ -79,6 +82,10 @@ export default function Settings() {
           }
      }
 
+     /** Opens a folder picker and registers, reloads, and scans a selection.
+      * @param mediaType - Kind of media that the selected folder will contain.
+      * @returns A promise that settles after selection processing completes.
+      */
      async function selectFolder(mediaType: MediaType) {
           setFolderPickerError(null);
           setFolderOperationError(null);
@@ -113,6 +120,11 @@ export default function Settings() {
           }
      }
 
+     /** Removes a saved media root and reloads the configured root lists.
+      * @param path - Path of the root to remove.
+      * @param mediaType - Media kind associated with the root.
+      * @returns A promise that settles after removal and reload complete.
+      */
      async function removeFolder(path: string, mediaType: MediaType) {
           setFolderOperationError(null);
           setIsUpdatingRoots(true);
@@ -130,6 +142,9 @@ export default function Settings() {
           }
      }
 
+     /** Retries database initialization and reloads roots and their media scans.
+      * @returns A promise that settles after recovery and any scans complete.
+      */
      async function retryStorageInitialization() {
           setStorageError(null);
           setIsUpdatingRoots(true);
@@ -151,6 +166,10 @@ export default function Settings() {
           }
      }
 
+     /** Changes the active interface language and persists the selection.
+      * @param nextLocale - Locale to activate and save.
+      * @returns A promise that settles after the language change attempt.
+      */
      async function selectLanguage(nextLocale: Locale) {
           setLanguageError(null);
 

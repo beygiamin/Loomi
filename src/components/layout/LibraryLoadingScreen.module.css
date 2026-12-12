@@ -1,0 +1,17 @@
+@reference "../../styles/index.css";
+
+.screen {
+     @apply flex min-h-[60svh] flex-col items-center justify-center gap-8 py-16;
+}
+
+.status {
+     @apply flex items-center gap-3 text-sm text-muted-foreground;
+}
+
+.spinner {
+     @apply flex size-5 shrink-0 items-center justify-center text-primary;
+}
+
+.spinner svg {
+     @apply size-full;
+}

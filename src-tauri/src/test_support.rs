@@ -11,6 +11,10 @@ pub(crate) enum TestFixture {
 }
 
 impl TestFixture {
+    /// Returns the human-readable string for this test fixture.
+    ///
+    /// # Returns
+    /// A static string suitable for test data and error messages.
     pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::AppDataDirectoryUnavailable => "app data directory unavailable",
@@ -22,6 +26,10 @@ impl TestFixture {
         }
     }
 
+    /// Returns the fixture string encoded as bytes.
+    ///
+    /// # Returns
+    /// A static byte slice containing [`Self::as_str`].
     pub(crate) fn as_bytes(self) -> &'static [u8] {
         self.as_str().as_bytes()
     }

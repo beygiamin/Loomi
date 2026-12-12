@@ -61,10 +61,6 @@
      @apply flex items-center justify-between gap-4;
 }
 
-.appName {
-     @apply font-heading text-lg font-semibold;
-}
-
 @media (min-width: 64rem) {
      .navbar {
           justify-self: center;

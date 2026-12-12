@@ -17,14 +17,25 @@ export class ErrorBoundary extends Component<
 > {
      state: ErrorBoundaryState = { hasError: false };
 
+     /** Converts a render failure into the boundary's fallback state.
+      * @returns State indicating that an error was caught.
+      */
      static getDerivedStateFromError(): ErrorBoundaryState {
           return { hasError: true };
      }
 
+     /** Logs details about a rendering error after it is caught.
+      * @param error - The error thrown while rendering a descendant.
+      * @param errorInfo - React's component stack information for the error.
+      * @returns No value.
+      */
      componentDidCatch(error: Error, errorInfo: ErrorInfo) {
           console.error("Application rendering error:", error, errorInfo);
      }
 
+     /** Renders the children or a reload action after a descendant fails.
+      * @returns The normal children or the localized error fallback.
+      */
      render() {
           if (this.state.hasError) {
                return (

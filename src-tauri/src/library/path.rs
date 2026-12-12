@@ -2,6 +2,16 @@ use std::path::{Component, Path, PathBuf};
 
 use super::error::LibraryError;
 
+/// Normalizes a path and derives the platform-specific comparison key.
+///
+/// # Arguments
+/// * `path` - Path to convert to an absolute, lexically normalized form.
+///
+/// # Returns
+/// The normalized path and a key used to compare paths in storage.
+///
+/// # Errors
+/// Returns an error when the current directory cannot be read or the path is not UTF-8.
 pub(crate) fn normalized_path(path: &Path) -> Result<(String, String), LibraryError> {
     let absolute = if path.is_absolute() {
         path.to_path_buf()

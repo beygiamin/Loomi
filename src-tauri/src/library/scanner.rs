@@ -46,6 +46,13 @@ pub struct ScanSummary {
     pub errors: Vec<String>,
 }
 
+/// Recursively scans roots and records supported video files and traversal errors.
+///
+/// # Arguments
+/// * `roots` - Registered library roots to traverse.
+///
+/// # Returns
+/// A scan outcome containing discovered files, completed roots, and errors.
 pub(crate) fn scan_roots(roots: &[LibraryRoot]) -> ScanOutcome {
     let mut outcome = ScanOutcome {
         roots_total: roots.len(),
@@ -77,6 +84,13 @@ pub(crate) fn scan_roots(roots: &[LibraryRoot]) -> ScanOutcome {
     outcome
 }
 
+/// Converts a general file scan into TV episodes parsed from supported paths.
+///
+/// # Arguments
+/// * `scan` - Outcome produced by scanning TV-show roots.
+///
+/// # Returns
+/// A TV-specific outcome containing only paths recognized as episodes.
 pub(crate) fn tv_scan_outcome(scan: ScanOutcome) -> TvScanOutcome {
     let episodes = scan
         .files
@@ -105,6 +119,13 @@ pub(crate) fn tv_scan_outcome(scan: ScanOutcome) -> TvScanOutcome {
 }
 
 impl ScanOutcome {
+    /// Counts an error and stores its message while under the report limit.
+    ///
+    /// # Arguments
+    /// * `error` - Human-readable description of the failed scan operation.
+    ///
+    /// # Returns
+    /// No value; updates this outcome in place.
     fn record_error(&mut self, error: String) {
         self.error_count = self.error_count.saturating_add(1);
         if self.errors.len() < MAX_REPORTED_SCAN_ERRORS {
@@ -113,6 +134,15 @@ impl ScanOutcome {
     }
 }
 
+/// Traverses one root and records supported regular files.
+///
+/// # Arguments
+/// * `root` - Directory to traverse.
+/// * `completed` - Mutable flag cleared when traversal encounters an error.
+/// * `outcome` - Scan results and errors to update.
+///
+/// # Returns
+/// No value; discovered entries are appended to `outcome`.
 fn scan_root(root: &Path, completed: &mut bool, outcome: &mut ScanOutcome) {
     let mut directories = vec![root.to_path_buf()];
 
@@ -195,6 +225,13 @@ fn scan_root(root: &Path, completed: &mut bool, outcome: &mut ScanOutcome) {
     }
 }
 
+/// Checks whether a path has a supported video-file extension.
+///
+/// # Arguments
+/// * `path` - File path whose extension is checked case-insensitively.
+///
+/// # Returns
+/// `true` when the extension is one of the supported video formats.
 fn is_supported_video_file(path: &Path) -> bool {
     path.extension().is_some_and(|extension| {
         SUPPORTED_VIDEO_EXTENSIONS

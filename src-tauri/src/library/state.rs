@@ -30,6 +30,13 @@ pub struct LibraryState {
 }
 
 impl LibraryState {
+    /// Creates library state and records whether local storage initialized successfully.
+    ///
+    /// # Arguments
+    /// * `database_path` - Database path, or a message explaining why it is unavailable.
+    ///
+    /// # Returns
+    /// A state object that can report storage errors and retry initialization.
     pub fn new(database_path: Result<PathBuf, String>) -> Self {
         match database_path {
             Ok(database_path) => match open_repository(&database_path) {
@@ -57,30 +64,97 @@ impl LibraryState {
         }
     }
 
+    /// Lists registered roots for one media kind.
+    ///
+    /// # Arguments
+    /// * `media_type` - Kind of media roots to return.
+    ///
+    /// # Returns
+    /// Matching root records.
+    ///
+    /// # Errors
+    /// Returns an error when the storage lock or database operation fails.
     pub fn list_roots(&self, media_type: MediaType) -> Result<Vec<LibraryRoot>, LibraryError> {
         self.with_repository(|repository| repository.list_roots(media_type))
     }
 
+    /// Registers a filesystem root for the requested media kind.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path of the root to register.
+    /// * `media_type` - Kind of media stored under the root.
+    ///
+    /// # Returns
+    /// The saved root record.
+    ///
+    /// # Errors
+    /// Returns an error when storage is unavailable or registration fails.
     pub fn add_root(&self, path: &str, media_type: MediaType) -> Result<LibraryRoot, LibraryError> {
         self.with_repository(|repository| repository.add_root(Path::new(path), media_type))
     }
 
+    /// Removes a root registration without deleting its media files.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path of the root to remove.
+    /// * `media_type` - Kind of media associated with the root.
+    ///
+    /// # Returns
+    /// `Ok(())` after the removal request completes.
+    ///
+    /// # Errors
+    /// Returns an error when storage is unavailable or removal fails.
     pub fn remove_root(&self, path: &str, media_type: MediaType) -> Result<(), LibraryError> {
         self.with_repository(|repository| repository.remove_root(Path::new(path), media_type))
     }
 
+    /// Lists persisted movie files.
+    ///
+    /// # Returns
+    /// All stored movie-file records.
+    ///
+    /// # Errors
+    /// Returns an error when storage is unavailable or the query fails.
     pub fn list_movie_files(&self) -> Result<Vec<MediaFile>, LibraryError> {
         self.with_repository(LibraryRepository::list_movie_files)
     }
 
+    /// Lists persisted TV-show summaries.
+    ///
+    /// # Returns
+    /// All stored TV shows.
+    ///
+    /// # Errors
+    /// Returns an error when storage is unavailable or the query fails.
     pub fn list_tv_shows(&self) -> Result<Vec<TvShow>, LibraryError> {
         self.with_repository(LibraryRepository::list_tv_shows)
     }
 
+    /// Loads a show's seasons, episodes, and associated files.
+    ///
+    /// # Arguments
+    /// * `show_id` - Stable database identifier of the show.
+    ///
+    /// # Returns
+    /// The detailed show, or `None` when the identifier is not present.
+    ///
+    /// # Errors
+    /// Returns an error when storage is unavailable or loading fails.
     pub fn get_tv_show(&self, show_id: i64) -> Result<Option<TvShowDetails>, LibraryError> {
         self.with_repository(|repository| repository.get_tv_show(show_id))
     }
 
+    /// Updates a movie file's persisted availability when its path is registered.
+    ///
+    /// # Arguments
+    /// * `path` - Path used to identify the movie file.
+    /// * `availability` - New availability state to store.
+    ///
+    /// # Returns
+    /// `Ok(())` whether or not a matching file exists.
+    ///
+    /// # Errors
+    /// Returns an error when storage is unavailable or the update fails.
     pub fn set_movie_file_availability(
         &self,
         path: &str,
@@ -91,6 +165,17 @@ impl LibraryState {
         })
     }
 
+    /// Updates an episode file's persisted availability when its path is registered.
+    ///
+    /// # Arguments
+    /// * `path` - Path used to identify the episode file.
+    /// * `availability` - New availability state to store.
+    ///
+    /// # Returns
+    /// `Ok(())` whether or not a matching file exists.
+    ///
+    /// # Errors
+    /// Returns an error when storage is unavailable or the update fails.
     pub fn set_tv_episode_file_availability(
         &self,
         path: &str,
@@ -101,6 +186,16 @@ impl LibraryState {
         })
     }
 
+    /// Scans registered roots, updates persisted files, and returns scan counts.
+    ///
+    /// # Arguments
+    /// * `media_type` - Kind of media roots to scan.
+    ///
+    /// # Returns
+    /// Counts, discovered-file totals, and any traversal errors.
+    ///
+    /// # Errors
+    /// Returns an error when storage cannot be read or scan results cannot be saved.
     pub fn scan_library(&self, media_type: MediaType) -> Result<ScanSummary, LibraryError> {
         let roots = self.list_roots(media_type)?;
         let scan = scan_roots(&roots);
@@ -159,6 +254,13 @@ impl LibraryState {
         })
     }
 
+    /// Retries opening local storage after initialization failed.
+    ///
+    /// # Returns
+    /// `Ok(())` when storage is already ready or reopens successfully.
+    ///
+    /// # Errors
+    /// Returns an error when the lock is poisoned or storage remains unavailable.
     pub fn retry_initialization(&self) -> Result<(), LibraryError> {
         let mut runtime = self
             .runtime
@@ -184,6 +286,16 @@ impl LibraryState {
         }
     }
 
+    /// Runs a read operation while holding the runtime lock and checking storage status.
+    ///
+    /// # Arguments
+    /// * `operation` - Read operation to run against the ready repository.
+    ///
+    /// # Returns
+    /// The operation's result.
+    ///
+    /// # Errors
+    /// Returns an error when the lock is poisoned, storage is unavailable, or the operation fails.
     fn with_repository<T>(
         &self,
         operation: impl FnOnce(&LibraryRepository) -> Result<T, LibraryError>,
@@ -200,6 +312,16 @@ impl LibraryState {
         }
     }
 
+    /// Runs a mutation while holding the runtime lock and checking storage status.
+    ///
+    /// # Arguments
+    /// * `operation` - Mutation to run against the ready repository.
+    ///
+    /// # Returns
+    /// The operation's result.
+    ///
+    /// # Errors
+    /// Returns an error when the lock is poisoned, storage is unavailable, or the operation fails.
     fn with_repository_mut<T>(
         &self,
         operation: impl FnOnce(&mut LibraryRepository) -> Result<T, LibraryError>,
@@ -217,6 +339,16 @@ impl LibraryState {
     }
 }
 
+/// Creates the storage directory and opens the library repository.
+///
+/// # Arguments
+/// * `database_path` - Filesystem path of the SQLite database.
+///
+/// # Returns
+/// An initialized repository.
+///
+/// # Errors
+/// Returns an error if the directory cannot be created or the database cannot be opened.
 fn open_repository(database_path: &Path) -> Result<LibraryRepository, LibraryError> {
     if let Some(parent) = database_path.parent() {
         fs::create_dir_all(parent).map_err(LibraryError::CreateStorageDirectory)?;

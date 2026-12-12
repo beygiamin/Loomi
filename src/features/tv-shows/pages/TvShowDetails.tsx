@@ -73,6 +73,11 @@ export default function TvShowDetails() {
           };
      }, [getTvShow, showId]);
 
+     /** Opens an episode file and refreshes availability after a failed launch.
+      * @param path - Path of the episode file to open.
+      * @param fileId - Library identifier used to show the pending state.
+      * @returns A promise that settles after the open attempt and refresh.
+      */
      async function openFile(path: string, fileId: number) {
           setLaunchError(null);
           setOpeningFileId(fileId);

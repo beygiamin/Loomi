@@ -29,4 +29,23 @@ describe("Header", () => {
           expect(navigation?.className).not.toMatch(/\b(?:hidden|lg:flex)\b/);
           expect(menuButton.className).not.toContain("lg:hidden");
      });
+
+     it("renders the Loomi wordmark with the application icon", () => {
+          render(
+               <ThemeContext.Provider
+                    value={{ theme: "system", setTheme: () => undefined }}
+               >
+                    <MemoryRouter>
+                         <Header />
+                    </MemoryRouter>
+               </ThemeContext.Provider>,
+          );
+
+          const brand = screen.getByRole("img", { name: "Loomi" });
+
+          expect(brand.textContent).toBe("Loomi");
+          expect(brand.querySelector("img")?.getAttribute("src")).toBe(
+               "/loomi.svg",
+          );
+     });
 });

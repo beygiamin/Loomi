@@ -22,6 +22,10 @@ export enum TestUiText {
      RetryStorage = "Retry storage",
 }
 
+/** Throws when a test invokes a Tauri command that its mock did not expect.
+ * @param command - Name of the unexpected command.
+ * @returns Never returns; always throws an Error.
+ */
 export function unexpectedCommand(command: string): never {
      throw new Error(`Unexpected command: ${command}`);
 }

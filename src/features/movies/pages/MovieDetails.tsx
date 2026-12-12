@@ -24,6 +24,9 @@ export default function MovieDetails() {
           ? files.find(movieFile => movieFile.id === movieFileId)
           : undefined;
 
+     /** Opens the current movie and refreshes library state if it is unavailable.
+      * @returns A promise that settles after the open attempt and any refresh.
+      */
      async function openFile() {
           if (!file) {
                return;

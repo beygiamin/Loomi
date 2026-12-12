@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu, X } from "lucide-react";
+import { AppBrand } from "@/components/layout/AppBrand";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher/ThemeSwitcher";
 import { buttonVariants } from "@/components/ui/button/Button";
 import { cn } from "@/lib/utils";
@@ -97,9 +98,7 @@ export function Navbar() {
                                    {t("navigation.ariaLabel")}
                               </Dialog.Title>
                               <div className={styles.drawerHeader}>
-                                   <p className={styles.appName}>
-                                        {t("app.name")}
-                                   </p>
+                                   <AppBrand compact />
                                    <Dialog.Close
                                         aria-label={t("navigation.closeMenu")}
                                         className={buttonVariants({

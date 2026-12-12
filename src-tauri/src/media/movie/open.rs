@@ -27,11 +27,26 @@ pub(crate) enum MovieOpenError {
 }
 
 impl MovieOpenError {
+    /// Reports whether the error proves the path is not an available file.
+    ///
+    /// # Returns
+    /// `true` for missing paths and paths that are not files.
     pub(crate) fn confirms_unavailable(&self) -> bool {
         matches!(self, Self::Missing { .. } | Self::NotAFile { .. })
     }
 }
 
+/// Validates a movie path and passes an existing file to the supplied opener.
+///
+/// # Arguments
+/// * `path` - Filesystem path of the movie file.
+/// * `open` - Callback that launches the path with the system application.
+///
+/// # Returns
+/// `Ok(())` when the callback opens the file successfully.
+///
+/// # Errors
+/// Returns a specific error when the path is missing, is not a file, cannot be accessed, or fails to launch.
 pub(crate) fn open_movie_file(
     path: &str,
     open: impl FnOnce(&str) -> Result<(), String>,

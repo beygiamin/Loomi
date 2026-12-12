@@ -50,17 +50,33 @@ struct LibraryDatabase {
     connection: DatabaseConnection,
 }
 
-/// Coordinates a single transactional write sequence for library mutations.
 pub struct LibraryUnitOfWork {
     transaction: DatabaseTransaction,
 }
 
 impl LibraryUnitOfWork {
+    /// Commits all mutations made through this unit of work.
+    ///
+    /// # Returns
+    /// `Ok(())` when the transaction commits successfully.
+    ///
+    /// # Errors
+    /// Returns a database error when committing the transaction fails.
     pub fn commit(self) -> Result<(), LibraryError> {
         self.transaction.commit()?;
         Ok(())
     }
 
+    /// Applies a movie scan and marks absent files missing only in completed roots.
+    ///
+    /// # Arguments
+    /// * `scan` - Discovered movie files and completed-root metadata.
+    ///
+    /// # Returns
+    /// The number of files newly marked missing.
+    ///
+    /// # Errors
+    /// Returns a database error if any scan mutation fails.
     pub fn apply_movie_scan(&mut self, scan: &ScanOutcome) -> Result<usize, LibraryError> {
         for file in &scan.files {
             upsert_movie_file_in(
@@ -94,6 +110,16 @@ impl LibraryUnitOfWork {
         Ok(files_marked_missing)
     }
 
+    /// Applies a TV scan and marks absent episode files missing in completed roots.
+    ///
+    /// # Arguments
+    /// * `scan` - Parsed episodes and completed-root metadata.
+    ///
+    /// # Returns
+    /// The number of episode files newly marked missing.
+    ///
+    /// # Errors
+    /// Returns a database or data-conversion error if any mutation fails.
     pub fn apply_tv_scan(&mut self, scan: &TvScanOutcome) -> Result<usize, LibraryError> {
         for episode in &scan.episodes {
             upsert_episode_file_in(&self.transaction, episode)?;
@@ -124,6 +150,16 @@ impl LibraryUnitOfWork {
 }
 
 impl LibraryDatabase {
+    /// Opens a database connection, enables foreign keys, and applies migrations.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path of the SQLite database.
+    ///
+    /// # Returns
+    /// An initialized database wrapper.
+    ///
+    /// # Errors
+    /// Returns an error if the path, connection, schema, or migration is invalid.
     pub fn open(path: &Path) -> Result<Self, LibraryError> {
         let absolute_path = if path.is_absolute() {
             path.to_path_buf()
@@ -139,12 +175,29 @@ impl LibraryDatabase {
         Ok(Self { connection })
     }
 
+    /// Begins a transaction for a sequence of library mutations.
+    ///
+    /// # Returns
+    /// A unit of work that commits or rolls back the transaction.
+    ///
+    /// # Errors
+    /// Returns a database error if a transaction cannot be started.
     pub fn begin_unit_of_work(&mut self) -> Result<LibraryUnitOfWork, LibraryError> {
         Ok(LibraryUnitOfWork {
             transaction: self.connection.begin()?,
         })
     }
 
+    /// Lists roots for the requested media kind in normalized path order.
+    ///
+    /// # Arguments
+    /// * `media_type` - Kind of media roots to return.
+    ///
+    /// # Returns
+    /// Matching root records.
+    ///
+    /// # Errors
+    /// Returns a database or conversion error if a root cannot be read.
     pub fn list_roots(&self, media_type: MediaType) -> Result<Vec<LibraryRoot>, LibraryError> {
         library_root::Entity::find()
             .filter(library_root::Column::MediaType.eq(media_type.as_database_value()))
@@ -155,6 +208,17 @@ impl LibraryDatabase {
             .collect()
     }
 
+    /// Registers a normalized root or returns its existing registration.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path of the root to register.
+    /// * `media_type` - Kind of media stored under the root.
+    ///
+    /// # Returns
+    /// The saved root record.
+    ///
+    /// # Errors
+    /// Returns an error for storage failures, invalid paths, or media-kind conflicts.
     pub fn add_root(
         &self,
         path: &Path,
@@ -188,6 +252,17 @@ impl LibraryDatabase {
         }
     }
 
+    /// Removes a root registration without deleting indexed media files.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path of the root to remove.
+    /// * `media_type` - Kind of media associated with the root.
+    ///
+    /// # Returns
+    /// `Ok(())` after the matching registration is removed, if present.
+    ///
+    /// # Errors
+    /// Returns a database or path-normalization error.
     pub fn remove_root(&self, path: &Path, media_type: MediaType) -> Result<(), LibraryError> {
         let (_, key) = normalized_path(path)?;
         library_root::Entity::delete_many()
@@ -197,6 +272,13 @@ impl LibraryDatabase {
         Ok(())
     }
 
+    /// Lists movie files ordered by filename and normalized path.
+    ///
+    /// # Returns
+    /// All persisted movie-file records.
+    ///
+    /// # Errors
+    /// Returns a database or stored-value conversion error.
     pub fn list_movie_files(&self) -> Result<Vec<MediaFile>, LibraryError> {
         movie_file::Entity::find()
             .order_by_asc(Expr::cust("filename COLLATE NOCASE"))
@@ -207,6 +289,13 @@ impl LibraryDatabase {
             .collect()
     }
 
+    /// Lists TV-show summaries ordered by title.
+    ///
+    /// # Returns
+    /// All persisted show summaries.
+    ///
+    /// # Errors
+    /// Returns a database error if the query fails.
     pub fn list_tv_shows(&self) -> Result<Vec<TvShow>, LibraryError> {
         Ok(tv_show::Entity::find()
             .order_by_asc(Expr::cust("title COLLATE NOCASE"))
@@ -216,6 +305,16 @@ impl LibraryDatabase {
             .collect())
     }
 
+    /// Loads a show's seasons, episodes, and associated files.
+    ///
+    /// # Arguments
+    /// * `show_id` - Stable database identifier of the show.
+    ///
+    /// # Returns
+    /// The detailed show, or `None` when the identifier is not present.
+    ///
+    /// # Errors
+    /// Returns a database or relationship-conversion error.
     pub fn get_tv_show(&self, show_id: i64) -> Result<Option<TvShowDetails>, LibraryError> {
         let Some(show_model) = tv_show::Entity::find_by_id(show_id).one(&self.connection)? else {
             return Ok(None);
@@ -308,6 +407,17 @@ impl LibraryDatabase {
         Ok(Some(show))
     }
 
+    /// Updates a movie file's persisted availability when the path is registered.
+    ///
+    /// # Arguments
+    /// * `path` - Path used to identify the movie file.
+    /// * `availability` - New availability state to store.
+    ///
+    /// # Returns
+    /// `Ok(())` whether or not a matching file exists.
+    ///
+    /// # Errors
+    /// Returns a database or path-normalization error.
     pub fn set_movie_file_availability(
         &self,
         path: &Path,
@@ -325,6 +435,17 @@ impl LibraryDatabase {
         Ok(())
     }
 
+    /// Updates a TV episode file's persisted availability when its path is registered.
+    ///
+    /// # Arguments
+    /// * `path` - Path used to identify the episode file.
+    /// * `availability` - New availability state to store.
+    ///
+    /// # Returns
+    /// `Ok(())` whether or not a matching file exists.
+    ///
+    /// # Errors
+    /// Returns a database or path-normalization error.
     pub fn set_tv_episode_file_availability(
         &self,
         path: &Path,
@@ -343,6 +464,18 @@ impl LibraryDatabase {
     }
 
     #[cfg(test)]
+    /// Inserts or updates a movie file for repository tests.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path of the movie file.
+    /// * `file_size_bytes` - Optional size to persist.
+    /// * `availability` - Availability state to persist.
+    ///
+    /// # Returns
+    /// The persisted media-file model.
+    ///
+    /// # Errors
+    /// Returns an error for invalid paths, sizes, or database operations.
     fn upsert_movie_file(
         &self,
         path: &Path,
@@ -352,6 +485,16 @@ impl LibraryDatabase {
         upsert_movie_file_in(&self.connection, path, file_size_bytes, availability)
     }
 
+    /// Applies a movie scan in a single transaction.
+    ///
+    /// # Arguments
+    /// * `scan` - Discovered movie files and completed-root metadata.
+    ///
+    /// # Returns
+    /// The number of files newly marked missing.
+    ///
+    /// # Errors
+    /// Returns an error if the transaction or any scan mutation fails.
     pub fn apply_scan(&mut self, scan: &ScanOutcome) -> Result<usize, LibraryError> {
         let mut unit_of_work = self.begin_unit_of_work()?;
         let files_marked_missing = unit_of_work.apply_movie_scan(scan)?;
@@ -359,6 +502,16 @@ impl LibraryDatabase {
         Ok(files_marked_missing)
     }
 
+    /// Applies a TV scan in a single transaction.
+    ///
+    /// # Arguments
+    /// * `scan` - Parsed episodes and completed-root metadata.
+    ///
+    /// # Returns
+    /// The number of episode files newly marked missing.
+    ///
+    /// # Errors
+    /// Returns an error if the transaction or any scan mutation fails.
     pub fn apply_tv_scan(&mut self, scan: &TvScanOutcome) -> Result<usize, LibraryError> {
         let mut unit_of_work = self.begin_unit_of_work()?;
         let files_marked_missing = unit_of_work.apply_tv_scan(scan)?;
@@ -367,12 +520,29 @@ impl LibraryDatabase {
     }
 
     #[cfg(test)]
+    /// Reads the active schema version for repository tests.
+    ///
+    /// # Returns
+    /// The SQLite `user_version` value.
+    ///
+    /// # Errors
+    /// Returns a database error when the pragma cannot be read.
     fn schema_version(&self) -> Result<i64, LibraryError> {
         schema_version(&self.connection)
     }
 }
 
 impl LibraryRepository {
+    /// Opens library storage on a dedicated database worker thread.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path of the SQLite database.
+    ///
+    /// # Returns
+    /// A repository that sends database operations to the worker.
+    ///
+    /// # Errors
+    /// Returns an error if the worker cannot start or database initialization fails.
     pub fn open(path: &Path) -> Result<Self, LibraryError> {
         let database_path = path.to_path_buf();
         let (job_sender, job_receiver) = mpsc::channel::<DatabaseJob>();
@@ -402,6 +572,16 @@ impl LibraryRepository {
         }
     }
 
+    /// Sends one operation to the database worker and waits for its result.
+    ///
+    /// # Arguments
+    /// * `operation` - Database operation to execute on the worker.
+    ///
+    /// # Returns
+    /// The operation's result.
+    ///
+    /// # Errors
+    /// Returns an error if the worker channel closes or the operation fails.
     fn call<R, F>(&self, operation: F) -> Result<R, LibraryError>
     where
         R: Send + 'static,
@@ -418,10 +598,31 @@ impl LibraryRepository {
             .map_err(|_| LibraryError::DatabaseWorkerUnavailable)?
     }
 
+    /// Lists roots for the requested media kind.
+    ///
+    /// # Arguments
+    /// * `media_type` - Kind of media roots to return.
+    ///
+    /// # Returns
+    /// Matching root records.
+    ///
+    /// # Errors
+    /// Returns a database or conversion error.
     pub fn list_roots(&self, media_type: MediaType) -> Result<Vec<LibraryRoot>, LibraryError> {
         self.call(move |database| database.list_roots(media_type))
     }
 
+    /// Registers a media root or returns its existing registration.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path of the root to register.
+    /// * `media_type` - Kind of media stored under the root.
+    ///
+    /// # Returns
+    /// The saved root record.
+    ///
+    /// # Errors
+    /// Returns an error for storage failures, invalid paths, or media-kind conflicts.
     pub fn add_root(
         &self,
         path: &Path,
@@ -431,23 +632,69 @@ impl LibraryRepository {
         self.call(move |database| database.add_root(&path, media_type))
     }
 
+    /// Removes a root registration without deleting indexed media files.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path of the root to remove.
+    /// * `media_type` - Kind of media associated with the root.
+    ///
+    /// # Returns
+    /// `Ok(())` after the removal request completes.
+    ///
+    /// # Errors
+    /// Returns a database or path-normalization error.
     pub fn remove_root(&self, path: &Path, media_type: MediaType) -> Result<(), LibraryError> {
         let path = path.to_path_buf();
         self.call(move |database| database.remove_root(&path, media_type))
     }
 
+    /// Lists persisted movie files.
+    ///
+    /// # Returns
+    /// All stored movie-file records.
+    ///
+    /// # Errors
+    /// Returns a database or conversion error.
     pub fn list_movie_files(&self) -> Result<Vec<MediaFile>, LibraryError> {
         self.call(|database| database.list_movie_files())
     }
 
+    /// Lists persisted TV-show summaries.
+    ///
+    /// # Returns
+    /// All stored show summaries.
+    ///
+    /// # Errors
+    /// Returns a database error.
     pub fn list_tv_shows(&self) -> Result<Vec<TvShow>, LibraryError> {
         self.call(|database| database.list_tv_shows())
     }
 
+    /// Loads a show's seasons, episodes, and associated files.
+    ///
+    /// # Arguments
+    /// * `show_id` - Stable database identifier of the show.
+    ///
+    /// # Returns
+    /// The detailed show, or `None` when the identifier is not present.
+    ///
+    /// # Errors
+    /// Returns a database or relationship-conversion error.
     pub fn get_tv_show(&self, show_id: i64) -> Result<Option<TvShowDetails>, LibraryError> {
         self.call(move |database| database.get_tv_show(show_id))
     }
 
+    /// Updates a movie file's persisted availability when its path is registered.
+    ///
+    /// # Arguments
+    /// * `path` - Path used to identify the movie file.
+    /// * `availability` - New availability state to store.
+    ///
+    /// # Returns
+    /// `Ok(())` whether or not a matching file exists.
+    ///
+    /// # Errors
+    /// Returns a database or path-normalization error.
     pub fn set_movie_file_availability(
         &self,
         path: &Path,
@@ -457,6 +704,17 @@ impl LibraryRepository {
         self.call(move |database| database.set_movie_file_availability(&path, availability))
     }
 
+    /// Updates an episode file's persisted availability when its path is registered.
+    ///
+    /// # Arguments
+    /// * `path` - Path used to identify the episode file.
+    /// * `availability` - New availability state to store.
+    ///
+    /// # Returns
+    /// `Ok(())` whether or not a matching file exists.
+    ///
+    /// # Errors
+    /// Returns a database or path-normalization error.
     pub fn set_tv_episode_file_availability(
         &self,
         path: &Path,
@@ -467,6 +725,18 @@ impl LibraryRepository {
     }
 
     #[cfg(test)]
+    /// Inserts or updates a movie file for repository tests.
+    ///
+    /// # Arguments
+    /// * `path` - Filesystem path of the movie file.
+    /// * `file_size_bytes` - Optional size to persist.
+    /// * `availability` - Availability state to persist.
+    ///
+    /// # Returns
+    /// The persisted media-file model.
+    ///
+    /// # Errors
+    /// Returns an error for invalid paths, sizes, or database operations.
     fn upsert_movie_file(
         &self,
         path: &Path,
@@ -477,20 +747,57 @@ impl LibraryRepository {
         self.call(move |database| database.upsert_movie_file(&path, file_size_bytes, availability))
     }
 
+    /// Applies a movie scan in a single transaction.
+    ///
+    /// # Arguments
+    /// * `scan` - Discovered files and completed-root metadata.
+    ///
+    /// # Returns
+    /// The number of files newly marked missing.
+    ///
+    /// # Errors
+    /// Returns an error if the scan transaction fails.
     pub fn apply_scan(&mut self, scan: ScanOutcome) -> Result<usize, LibraryError> {
         self.call(move |database| database.apply_scan(&scan))
     }
 
+    /// Applies a TV scan in a single transaction.
+    ///
+    /// # Arguments
+    /// * `scan` - Parsed episodes and completed-root metadata.
+    ///
+    /// # Returns
+    /// The number of episode files newly marked missing.
+    ///
+    /// # Errors
+    /// Returns an error if the scan transaction fails.
     pub fn apply_tv_scan(&mut self, scan: TvScanOutcome) -> Result<usize, LibraryError> {
         self.call(move |database| database.apply_tv_scan(&scan))
     }
 
     #[cfg(test)]
+    /// Reads the active schema version for repository tests.
+    ///
+    /// # Returns
+    /// The SQLite `user_version` value.
+    ///
+    /// # Errors
+    /// Returns a database error when the pragma cannot be read.
     fn schema_version(&self) -> Result<i64, LibraryError> {
         self.call(|database| database.schema_version())
     }
 
     #[cfg(test)]
+    /// Executes a SQL statement through the worker for repository tests.
+    ///
+    /// # Arguments
+    /// * `statement` - SQL statement to execute on the database worker.
+    ///
+    /// # Returns
+    /// `Ok(())` when the statement succeeds.
+    ///
+    /// # Errors
+    /// Returns a worker or database error when execution fails.
     fn execute_statement_for_test(&self, statement: Statement) -> Result<(), LibraryError> {
         self.call(move |database| {
             database.connection.execute_raw(statement)?;
@@ -499,6 +806,19 @@ impl LibraryRepository {
     }
 }
 
+/// Inserts a movie-file record or updates the existing record for its path.
+///
+/// # Arguments
+/// * `connection` - Database connection or transaction used for the mutation.
+/// * `path` - Filesystem path of the movie file.
+/// * `file_size_bytes` - Optional size to persist.
+/// * `availability` - Availability state to persist.
+///
+/// # Returns
+/// The saved media-file record.
+///
+/// # Errors
+/// Returns an error for invalid paths, out-of-range sizes, or database failures.
 fn upsert_movie_file_in<C: ConnectionTrait>(
     connection: &C,
     path: &Path,
@@ -541,6 +861,17 @@ fn upsert_movie_file_in<C: ConnectionTrait>(
     media_file_from_movie_model(model)
 }
 
+/// Inserts or updates an episode file and its show, season, and episode records.
+///
+/// # Arguments
+/// * `connection` - Database connection or transaction used for the mutation.
+/// * `episode` - Parsed episode metadata and file path.
+///
+/// # Returns
+/// `Ok(())` when all related records are persisted.
+///
+/// # Errors
+/// Returns an error for invalid paths, out-of-range sizes, or database failures.
 fn upsert_episode_file_in<C: ConnectionTrait>(
     connection: &C,
     episode: &ScannedEpisode,
@@ -627,6 +958,14 @@ fn upsert_episode_file_in<C: ConnectionTrait>(
     Ok(())
 }
 
+/// Checks whether a normalized path key refers to a root or its descendant.
+///
+/// # Arguments
+/// * `path_key` - Key for the candidate file or directory.
+/// * `root_key` - Key for the registered root.
+///
+/// # Returns
+/// `true` when the candidate is the root or lies beneath it.
 fn path_key_is_within_root(path_key: &str, root_key: &str) -> bool {
     if path_key == root_key {
         return true;
@@ -640,6 +979,16 @@ fn path_key_is_within_root(path_key: &str, root_key: &str) -> bool {
     path_key.starts_with(&root_prefix)
 }
 
+/// Applies any database migrations required by the current schema version.
+///
+/// # Arguments
+/// * `connection` - Database connection to migrate.
+///
+/// # Returns
+/// `Ok(())` when the schema is current.
+///
+/// # Errors
+/// Returns an error when the schema is newer than supported or a migration fails.
 fn migrate(connection: &DatabaseConnection) -> Result<(), LibraryError> {
     let current_version = schema_version(connection)?;
     if current_version > SCHEMA_VERSION {
@@ -666,6 +1015,16 @@ fn migrate(connection: &DatabaseConnection) -> Result<(), LibraryError> {
     Ok(())
 }
 
+/// Reads the SQLite schema version stored in `user_version`.
+///
+/// # Arguments
+/// * `connection` - Database connection to query.
+///
+/// # Returns
+/// The stored schema version.
+///
+/// # Errors
+/// Returns an error when the pragma result is unavailable or invalid.
 fn schema_version(connection: &DatabaseConnection) -> Result<i64, LibraryError> {
     let row = connection
         .query_one_raw(Statement::from_string(
@@ -676,6 +1035,16 @@ fn schema_version(connection: &DatabaseConnection) -> Result<i64, LibraryError> 
     Ok(row.try_get_by_index(0)?)
 }
 
+/// Converts a movie-file database model into the API media-file model.
+///
+/// # Arguments
+/// * `model` - Persisted movie-file row.
+///
+/// # Returns
+/// The corresponding media-file model.
+///
+/// # Errors
+/// Returns an error when a stored field is outside the supported range.
 fn media_file_from_movie_model(model: movie_file::Model) -> Result<MediaFile, LibraryError> {
     media_file_from_values(
         model.id,
@@ -686,6 +1055,17 @@ fn media_file_from_movie_model(model: movie_file::Model) -> Result<MediaFile, Li
     )
 }
 
+/// Converts selected query columns into a media-file model.
+///
+/// # Arguments
+/// * `row` - Query result containing media-file columns.
+/// * `id_column` - Name of the selected identifier column.
+///
+/// # Returns
+/// The corresponding media-file model.
+///
+/// # Errors
+/// Returns an error if a column is missing or its stored value is invalid.
 fn media_file_from_query_result(
     row: &QueryResult,
     id_column: &str,
@@ -699,6 +1079,20 @@ fn media_file_from_query_result(
     )
 }
 
+/// Validates raw database values and constructs a media-file model.
+///
+/// # Arguments
+/// * `id` - Stable file identifier.
+/// * `path` - Stored filesystem path.
+/// * `filename` - Stored filename.
+/// * `size` - Optional stored file size.
+/// * `availability_value` - Stored availability string.
+///
+/// # Returns
+/// The corresponding media-file model.
+///
+/// # Errors
+/// Returns an error when size or availability values are unsupported.
 fn media_file_from_values(
     id: i64,
     path: String,
@@ -721,6 +1115,16 @@ fn media_file_from_values(
     })
 }
 
+/// Converts a library-root database model into the API representation.
+///
+/// # Arguments
+/// * `model` - Persisted library-root row.
+///
+/// # Returns
+/// The corresponding library-root record.
+///
+/// # Errors
+/// Returns an error when the stored media kind is invalid.
 fn library_root_from_model(model: library_root::Model) -> Result<LibraryRoot, LibraryError> {
     let media_type = MediaType::from_database_value(&model.media_type)
         .ok_or_else(|| LibraryError::InvalidMediaType(model.media_type))?;
@@ -731,6 +1135,13 @@ fn library_root_from_model(model: library_root::Model) -> Result<LibraryRoot, Li
     })
 }
 
+/// Converts a show database model into a summary for the API.
+///
+/// # Arguments
+/// * `model` - Persisted TV-show row.
+///
+/// # Returns
+/// The corresponding TV-show summary.
 fn tv_show_summary_from_model(model: tv_show::Model) -> TvShow {
     TvShow {
         id: model.id,
@@ -742,6 +1153,17 @@ fn tv_show_summary_from_model(model: tv_show::Model) -> TvShow {
     }
 }
 
+/// Converts a stored signed number into the supported nonnegative range.
+///
+/// # Arguments
+/// * `value` - Number loaded from the database.
+/// * `field` - Name used to report conversion failures.
+///
+/// # Returns
+/// The value as `u32`.
+///
+/// # Errors
+/// Returns an error when the value is negative or exceeds the `u32` range.
 fn stored_number(value: i64, field: &'static str) -> Result<u32, LibraryError> {
     u32::try_from(value).map_err(|_| LibraryError::InvalidStoredNumber { field, value })
 }

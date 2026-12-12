@@ -29,22 +29,45 @@ pub struct TvShowDetails {
 }
 
 impl TvShowDetails {
+    /// Returns all seasons in this show.
+    ///
+    /// # Returns
+    /// A slice of the show's seasons.
     pub fn seasons(&self) -> &[Season] {
         &self.seasons
     }
 
+    /// Finds a season by its number.
+    ///
+    /// # Arguments
+    /// * `season_number` - Number of the season to find.
+    ///
+    /// # Returns
+    /// The matching season, or `None` when it is absent.
     pub fn find_season(&self, season_number: u32) -> Option<&Season> {
         self.seasons
             .iter()
             .find(|season| season.season_number == season_number)
     }
 
+    /// Iterates over every episode across all seasons.
+    ///
+    /// # Returns
+    /// An iterator yielding references to the show's episodes.
     pub fn episodes(&self) -> impl Iterator<Item = &Episode> {
         self.seasons
             .iter()
             .flat_map(|season| season.episodes.iter())
     }
 
+    /// Finds an episode by its season and episode numbers.
+    ///
+    /// # Arguments
+    /// * `season_number` - Number of the season containing the episode.
+    /// * `episode_number` - Number of the episode to find.
+    ///
+    /// # Returns
+    /// The matching episode, or `None` when either number is absent.
     pub fn find_episode(&self, season_number: u32, episode_number: u32) -> Option<&Episode> {
         self.find_season(season_number)?
             .find_episode(episode_number)
@@ -59,10 +82,21 @@ pub struct Season {
 }
 
 impl Season {
+    /// Returns the episodes in this season.
+    ///
+    /// # Returns
+    /// A slice of the season's episodes.
     pub fn episodes(&self) -> &[Episode] {
         &self.episodes
     }
 
+    /// Finds an episode by its number within this season.
+    ///
+    /// # Arguments
+    /// * `episode_number` - Number of the episode to find.
+    ///
+    /// # Returns
+    /// The matching episode, or `None` when it is absent.
     pub fn find_episode(&self, episode_number: u32) -> Option<&Episode> {
         self.episodes
             .iter()
@@ -82,14 +116,32 @@ pub struct Episode {
 }
 
 impl Episode {
+    /// Returns the local files associated with this episode.
+    ///
+    /// # Returns
+    /// A slice of the episode's media files.
     pub fn files(&self) -> &[MediaFile] {
         &self.files
     }
 
+    /// Finds an episode file by its stable identifier.
+    ///
+    /// # Arguments
+    /// * `id` - Identifier of the file to find.
+    ///
+    /// # Returns
+    /// The matching file, or `None` when it is absent.
     pub fn find_file(&self, id: i64) -> Option<&MediaFile> {
         self.files.iter().find(|file| file.id == id)
     }
 
+    /// Finds an episode file by its exact path.
+    ///
+    /// # Arguments
+    /// * `path` - Path to match.
+    ///
+    /// # Returns
+    /// The matching file, or `None` when it is absent.
     pub fn find_file_by_path(&self, path: &str) -> Option<&MediaFile> {
         self.files.iter().find(|file| file.path == path)
     }
@@ -104,6 +156,13 @@ pub(crate) struct ScannedEpisode {
     pub file_size_bytes: u64,
 }
 
+/// Extracts a show title, season number, and episode number from a file path.
+///
+/// # Arguments
+/// * `path` - Path whose filename or parent folders identify an episode.
+///
+/// # Returns
+/// Parsed show metadata, or `None` when the path cannot identify an episode.
 pub(crate) fn parse_episode_path(path: &std::path::Path) -> Option<(String, u32, u32)> {
     let stem = path.file_stem()?.to_str()?;
     let lower = stem.to_ascii_lowercase();
@@ -159,11 +218,26 @@ pub(crate) enum EpisodeOpenError {
 }
 
 impl EpisodeOpenError {
+    /// Reports whether the error proves the path is not an available file.
+    ///
+    /// # Returns
+    /// `true` for missing paths and paths that are not files.
     pub(crate) fn confirms_unavailable(&self) -> bool {
         matches!(self, Self::Missing { .. } | Self::NotAFile { .. })
     }
 }
 
+/// Validates an episode path and passes an existing file to the supplied opener.
+///
+/// # Arguments
+/// * `path` - Filesystem path of the episode file.
+/// * `open` - Callback that launches the path with the system application.
+///
+/// # Returns
+/// `Ok(())` when the callback opens the file successfully.
+///
+/// # Errors
+/// Returns a specific error when the path is missing, is not a file, cannot be accessed, or fails to launch.
 pub(crate) fn open_episode_file(
     path: &str,
     open: impl FnOnce(&str) -> Result<(), String>,
@@ -194,6 +268,14 @@ pub(crate) fn open_episode_file(
     })
 }
 
+/// Parses an `SxxExx` sequence beginning at the supplied season digits.
+///
+/// # Arguments
+/// * `value` - Lowercase filename stem to inspect.
+/// * `start` - Byte index of the season number.
+///
+/// # Returns
+/// Season number, episode number, and the byte index after the sequence, if valid.
 fn parse_season_episode(value: &str, start: usize) -> Option<(u32, u32, usize)> {
     let season_end = start
         + value[start..]
@@ -221,6 +303,14 @@ fn parse_season_episode(value: &str, start: usize) -> Option<(u32, u32, usize)> 
     ))
 }
 
+/// Parses an `NxM` sequence beginning at the supplied season digits.
+///
+/// # Arguments
+/// * `value` - Lowercase filename stem to inspect.
+/// * `start` - Byte index of the season number.
+///
+/// # Returns
+/// Season number, episode number, and the byte index after the sequence, if valid.
 fn parse_x_episode(value: &str, start: usize) -> Option<(u32, u32, usize)> {
     let season_end = start
         + value[start..]
@@ -248,6 +338,13 @@ fn parse_x_episode(value: &str, start: usize) -> Option<(u32, u32, usize)> {
     ))
 }
 
+/// Infers a show title from the file's parent folder structure.
+///
+/// # Arguments
+/// * `path` - Episode path whose parent folder may name the show.
+///
+/// # Returns
+/// The normalized show title, or `None` when no usable parent exists.
 fn show_title_from_parent(path: &std::path::Path) -> Option<String> {
     let mut directory = path.parent()?;
     let directory_name = directory.file_name()?.to_str()?;
@@ -258,6 +355,13 @@ fn show_title_from_parent(path: &std::path::Path) -> Option<String> {
     directory.file_name()?.to_str().map(normalize_show_title)
 }
 
+/// Replaces filename separators and collapses whitespace in a show title.
+///
+/// # Arguments
+/// * `title` - Candidate title to normalize.
+///
+/// # Returns
+/// The title with normalized spaces.
 fn normalize_show_title(title: &str) -> String {
     title
         .replace(['.', '_'], " ")
