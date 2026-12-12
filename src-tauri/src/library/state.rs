@@ -81,17 +81,6 @@ impl LibraryState {
         self.with_repository(|repository| repository.get_tv_show(show_id))
     }
 
-    pub fn upsert_movie_file(
-        &self,
-        path: &str,
-        file_size_bytes: Option<u64>,
-        availability: FileStatus,
-    ) -> Result<MediaFile, LibraryError> {
-        self.with_repository(|repository| {
-            repository.upsert_movie_file(Path::new(path), file_size_bytes, availability)
-        })
-    }
-
     pub fn set_movie_file_availability(
         &self,
         path: &str,
@@ -130,7 +119,7 @@ impl LibraryState {
                 let error_count = scan.error_count;
                 let errors = scan.errors.clone();
                 let files_marked_missing =
-                    self.with_repository_mut(|repository| repository.apply_scan(&scan))?;
+                    self.with_repository_mut(|repository| repository.apply_scan(scan))?;
                 (
                     files_discovered,
                     files_marked_missing,
@@ -148,7 +137,7 @@ impl LibraryState {
                 let error_count = scan.error_count;
                 let errors = scan.errors.clone();
                 let files_marked_missing =
-                    self.with_repository_mut(|repository| repository.apply_tv_scan(&scan))?;
+                    self.with_repository_mut(|repository| repository.apply_tv_scan(scan))?;
                 (
                     files_discovered,
                     files_marked_missing,
@@ -378,11 +367,14 @@ mod tests {
         let state = LibraryState::new(Ok(directory
             .path()
             .join(TestFixture::LibraryDatabaseFilename.as_str())));
-        let path = directory.path().join("Movie.mkv");
+        let root = directory.path().join("movies");
+        fs::create_dir(&root).unwrap();
+        let path = root.join("Movie.mkv");
         fs::write(&path, b"movie").unwrap();
         state
-            .upsert_movie_file(path.to_str().unwrap(), Some(5), FileStatus::Available)
+            .add_root(root.to_str().unwrap(), MediaType::Movie)
             .unwrap();
+        state.scan_library(MediaType::Movie).unwrap();
         fs::remove_file(&path).unwrap();
 
         state

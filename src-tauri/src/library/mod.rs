@@ -1,4 +1,5 @@
 mod error;
+mod entities;
 mod path;
 mod repository;
 mod scanner;

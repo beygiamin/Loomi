@@ -1,0 +1,5 @@
+@reference "../../styles/index.css";
+
+.footer {
+     @apply min-h-16 border-t border-border;
+}

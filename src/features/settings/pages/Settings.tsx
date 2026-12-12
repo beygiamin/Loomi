@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOpen, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -15,21 +14,24 @@ import {
      SelectValue,
 } from "@/components/ui/Select";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
-import type { MediaType } from "@/features/media/types";
+import type { LibraryRoot, MediaType } from "@/features/media/types";
 import { changeAppLanguage, type Locale } from "@/i18n";
-
-type LibraryRoot = {
-     id: number;
-     path: string;
-     mediaType: MediaType;
-};
+import typographyStyles from "@/styles/typography.module.css";
 
 const MEDIA_TYPES: MediaType[] = ["movie", "tv_show"];
 
 export default function Settings() {
      const { t, i18n } = useTranslation();
-     const { isScanning, scanError, scanLibrary, scanSummary } =
-          useMediaLibrary();
+     const {
+          addLibraryRoot,
+          isScanning,
+          listLibraryRoots,
+          removeLibraryRoot,
+          retryLibraryStorage,
+          scanError,
+          scanLibrary,
+          scanSummary,
+     } = useMediaLibrary();
      const [roots, setRoots] = useState<Record<MediaType, LibraryRoot[]>>({
           movie: [],
           tv_show: [],
@@ -61,9 +63,7 @@ export default function Settings() {
           try {
                const [movieRoots, tvShowRoots] = await Promise.all(
                     MEDIA_TYPES.map(mediaType =>
-                         invoke<LibraryRoot[]>("list_library_roots", {
-                              mediaType,
-                         }),
+                         listLibraryRoots(mediaType),
                     ),
                );
                setRoots({ movie: movieRoots, tv_show: tvShowRoots });
@@ -99,10 +99,7 @@ export default function Settings() {
                setIsUpdatingRoots(true);
 
                try {
-                    await invoke<LibraryRoot>("add_library_root", {
-                         path: selection,
-                         mediaType,
-                    });
+                    await addLibraryRoot(selection, mediaType);
                     await loadRoots();
                     await scanLibrary(mediaType);
                } catch (error) {
@@ -121,7 +118,7 @@ export default function Settings() {
           setIsUpdatingRoots(true);
 
           try {
-               await invoke("remove_library_root", { path, mediaType });
+               await removeLibraryRoot(path, mediaType);
                await loadRoots();
           } catch (error) {
                console.error("Unable to remove saved media folder:", error);
@@ -138,7 +135,7 @@ export default function Settings() {
           setIsUpdatingRoots(true);
 
           try {
-               await invoke("retry_library_storage");
+               await retryLibraryStorage();
                if (await loadRoots()) {
                     await Promise.all(
                          MEDIA_TYPES.map(mediaType => scanLibrary(mediaType)),
@@ -167,12 +164,12 @@ export default function Settings() {
 
      return (
           <section>
-               <h1 className="type-page-title">{t("settings.title")}</h1>
+               <h1 className={typographyStyles.pageTitle}>{t("settings.title")}</h1>
                <div className={styles.content}>
                     <div className={styles.settingsCard}>
                          <div className={styles.field}>
                               <label
-                                   className="type-field-label"
+                                   className={typographyStyles.fieldLabel}
                                    htmlFor="language"
                               >
                                    {t("settings.language.label")}
@@ -214,7 +211,7 @@ export default function Settings() {
                               {languageError && (
                                    <p
                                         aria-live="polite"
-                                        className="mt-2 type-error"
+                                        className={`${typographyStyles.error} ${styles.spacedError}`}
                                         id="language-error"
                                         role="alert"
                                    >
@@ -223,7 +220,7 @@ export default function Settings() {
                               )}
                          </div>
                          <div className={styles.field}>
-                              <span className="type-field-label">
+                              <span className={typographyStyles.fieldLabel}>
                                    {t("settings.mediaFolder.label")}
                               </span>
                               {MEDIA_TYPES.map(mediaType => {
@@ -242,10 +239,10 @@ export default function Settings() {
 
                                    return (
                                         <div
-                                             className="flex flex-col gap-3"
+                                             className={styles.mediaType}
                                              key={mediaType}
                                         >
-                                             <h2 className="text-sm font-semibold">
+                                             <h2 className={styles.mediaTypeTitle}>
                                                   {label}
                                              </h2>
                                              <div className={styles.folderControls}>
@@ -270,7 +267,7 @@ export default function Settings() {
                                              {scanError[mediaType] && (
                                                   <p
                                                        aria-live="assertive"
-                                                       className="mt-2 type-error"
+                                                       className={`${typographyStyles.error} ${styles.spacedError}`}
                                                        role="alert"
                                                   >
                                                        {t(
@@ -282,7 +279,7 @@ export default function Settings() {
                                              {summary && summary.errorCount > 0 && (
                                                        <div
                                                             aria-live="polite"
-                                                            className="mt-2 text-sm text-muted-foreground"
+                                                            className={styles.scanSummary}
                                                             role="status"
                                                        >
                                                             <p>
@@ -293,7 +290,7 @@ export default function Settings() {
                                                                       },
                                                                  )}
                                                             </p>
-                                                            <ul className="mt-1 flex flex-col gap-1">
+                                                            <ul className={styles.scanErrors}>
                                                                  {summary.errors.map(error => (
                                                                            <li
                                                                                 dir="ltr"
@@ -377,7 +374,7 @@ export default function Settings() {
                               {folderPickerError && (
                                    <p
                                         aria-live="polite"
-                                        className="mt-2 type-error"
+                                        className={`${typographyStyles.error} ${styles.spacedError}`}
                                         role="alert"
                                    >
                                         {folderPickerError}
@@ -386,7 +383,7 @@ export default function Settings() {
                               {folderOperationError && (
                                    <p
                                         aria-live="assertive"
-                                        className="mt-2 type-error"
+                                        className={`${typographyStyles.error} ${styles.spacedError}`}
                                         role="alert"
                                    >
                                         {folderOperationError}
@@ -397,7 +394,7 @@ export default function Settings() {
                                         variant="destructive"
                                         className={styles.storageError}
                                    >
-                                        <AlertDescription className="text-destructive">
+                                        <AlertDescription className={styles.storageErrorDescription}>
                                              {storageError}
                                         </AlertDescription>
                                         <Button

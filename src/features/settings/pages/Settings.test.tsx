@@ -14,6 +14,7 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({ open: openMock }));
 
 import Settings from "./Settings";
 import { MediaLibraryProvider } from "@/features/media/MediaLibraryProvider";
+import type { MediaLibraryRepository } from "@/features/media/repository";
 import {
      MockError,
      TauriCommand,
@@ -28,6 +29,44 @@ describe("Settings media folders", () => {
 
      afterEach(() => {
           cleanup();
+     });
+
+     it("loads saved folders through the injected library repository", async () => {
+          invokeMock.mockResolvedValue([]);
+          const listLibraryRoots = vi.fn(async (mediaType: "movie" | "tv_show") =>
+               mediaType === "movie"
+                    ? [{ id: 1, path: "/media/movies", mediaType }]
+                    : [],
+          );
+          const repository = {
+               listMovieFiles: async () => [],
+               listTvShows: async () => [],
+               getTvShow: async () => null,
+               scanLibrary: async () => ({
+                    rootsTotal: 0,
+                    rootsScanned: 0,
+                    filesDiscovered: 0,
+                    filesMarkedMissing: 0,
+                    errorCount: 0,
+                    errors: [],
+               }),
+               openMovieFile: async () => undefined,
+               openTvEpisodeFile: async () => undefined,
+               listLibraryRoots,
+               addLibraryRoot: async () => undefined,
+               removeLibraryRoot: async () => undefined,
+               retryLibraryStorage: async () => undefined,
+          } as unknown as MediaLibraryRepository;
+
+          render(
+               <MediaLibraryProvider repository={repository}>
+                    <Settings />
+               </MediaLibraryProvider>,
+          );
+
+          expect(await screen.findByText("/media/movies")).toBeTruthy();
+          expect(listLibraryRoots).toHaveBeenCalledWith("movie");
+          expect(invokeMock).not.toHaveBeenCalled();
      });
 
      it("loads saved folders from the persistent library", async () => {

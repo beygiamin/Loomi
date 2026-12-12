@@ -1,0 +1,78 @@
+@reference "../../styles/index.css";
+
+.alert {
+     @apply relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm bg-card text-card-foreground;
+}
+
+.alert:has([data-slot="alert-action"]) {
+     position: relative;
+     padding-inline-end: 4.5rem;
+}
+
+.alert:has(> svg) {
+     grid-template-columns: auto 1fr;
+     column-gap: 0.5rem;
+}
+
+.alert:has(> svg) .title {
+     grid-column-start: 2;
+}
+
+.alert > svg {
+     grid-row: span 2;
+     transform: translateY(0.125rem);
+     color: currentColor;
+     width: 1rem;
+     height: 1rem;
+}
+
+.default {
+     @apply bg-card text-card-foreground;
+}
+
+.destructive {
+     @apply bg-card text-destructive;
+}
+
+.destructive [data-slot="alert-description"] {
+     color: color-mix(in oklab, var(--destructive), transparent 10%);
+}
+
+.destructive > svg {
+     color: currentColor;
+}
+
+.title {
+     @apply font-medium;
+}
+
+
+.title a,
+.description a {
+     @apply underline underline-offset-3;
+}
+
+.title a:hover,
+.description a:hover {
+     @apply text-foreground;
+}
+
+.description {
+     @apply text-sm text-balance text-muted-foreground;
+}
+
+.description p:not(:last-child) {
+     margin-bottom: 1rem;
+}
+
+.action {
+     position: absolute;
+     inset-block-start: 0.5rem;
+     inset-inline-end: 0.5rem;
+}
+
+@media (min-width: 48rem) {
+     .description {
+          text-wrap: pretty;
+     }
+}

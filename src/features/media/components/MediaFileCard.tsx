@@ -9,6 +9,7 @@ import {
      CardTitle,
 } from "@/components/ui/card";
 import type { MediaFile } from "../types";
+import styles from "./MediaFileCard.module.css";
 
 type MediaFileCardProps = {
      file: MediaFile;
@@ -34,30 +35,30 @@ export function MediaFileCard({
      onOpen,
 }: MediaFileCardProps) {
      const titleContent = to ? (
-          <Link className="truncate font-medium hover:text-primary" to={to}>
+          <Link className={styles.titleLink} to={to}>
                {title}
           </Link>
      ) : (
-          <span className="font-medium">{title}</span>
+          <span className={styles.titleText}>{title}</span>
      );
 
      return (
-          <li className="min-w-0">
-               <Card className="min-w-0 gap-4 rounded-lg border border-border bg-transparent py-4 shadow-none ring-0">
-                    <CardHeader className="min-w-0 gap-2 px-4">
-                         <CardTitle className="min-w-0 text-sm font-medium">
+          <li className={styles.listItem}>
+               <Card className={styles.card}>
+                    <CardHeader className={styles.cardHeader}>
+                         <CardTitle className={styles.cardTitle}>
                               {titleContent}
                          </CardTitle>
-                         <CardDescription className="break-all" dir="ltr">
+                         <CardDescription className={styles.path} dir="ltr">
                               {file.path}
                          </CardDescription>
-                         <span className="text-sm text-muted-foreground">
+                         <span className={styles.availability}>
                               {availabilityLabel}
                          </span>
                     </CardHeader>
-                    <CardFooter className="border-0 bg-transparent p-0 px-4">
+                    <CardFooter className={styles.cardFooter}>
                          <Button
-                              className="self-start"
+                              className={styles.openButton}
                               disabled={isDisabled}
                               onClick={onOpen}
                               type="button"

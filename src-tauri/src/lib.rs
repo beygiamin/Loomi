@@ -127,18 +127,6 @@ fn open_movie_file(
 }
 
 #[tauri::command]
-fn upsert_movie_file(
-    path: String,
-    file_size_bytes: Option<u64>,
-    availability: FileStatus,
-    state: State<'_, LibraryState>,
-) -> Result<MediaFile, String> {
-    state
-        .upsert_movie_file(&path, file_size_bytes, availability)
-        .map_err(|error| error.to_string())
-}
-
-#[tauri::command]
 fn retry_library_storage(state: State<'_, LibraryState>) -> Result<(), String> {
     state
         .retry_initialization()
@@ -173,7 +161,6 @@ pub fn run() {
             scan_library,
             open_movie_file,
             open_tv_episode_file,
-            upsert_movie_file,
             retry_library_storage
         ])
         .run(tauri::generate_context!())

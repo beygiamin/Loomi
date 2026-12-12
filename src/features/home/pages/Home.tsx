@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button/Button";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
+import styles from "./Home.module.css";
+import typographyStyles from "@/styles/typography.module.css";
 
 export default function Home() {
      const { t } = useTranslation();
@@ -20,10 +22,10 @@ export default function Home() {
      ).length;
 
      return (
-          <section className="flex flex-col gap-8">
-               <h1 className="type-page-title">{t("pages.home.title")}</h1>
-               <Card className="gap-4 rounded-lg border border-border bg-transparent py-6 shadow-none ring-0">
-                    <CardContent className="flex flex-col gap-4 px-6">
+          <section className={styles.page}>
+               <h1 className={typographyStyles.pageTitle}>{t("pages.home.title")}</h1>
+               <Card className={styles.card}>
+                    <CardContent className={styles.cardContent}>
                          {isLoading.movie ? (
                               <p aria-live="polite" role="status">
                                    {isScanning.movie
@@ -33,7 +35,7 @@ export default function Home() {
                          ) : loadError.movie ? (
                               <p
                                    aria-live="assertive"
-                                   className="type-error"
+                                   className={typographyStyles.error}
                                    role="alert"
                               >
                                    {t("pages.home.loadError")} {loadError.movie}
@@ -43,7 +45,7 @@ export default function Home() {
                                    {scanError.movie && (
                                         <p
                                              aria-live="assertive"
-                                             className="type-error"
+                                             className={typographyStyles.error}
                                              role="alert"
                                         >
                                              {t("pages.movies.scanError")}{" "}
@@ -54,7 +56,7 @@ export default function Home() {
                                         scanSummary.movie.errorCount > 0 && (
                                              <p
                                                   aria-live="polite"
-                                                  className="text-sm text-muted-foreground"
+                                                  className={`${typographyStyles.bodySmall} ${typographyStyles.muted}`}
                                                   role="status"
                                              >
                                                 {t("pages.movies.scanPartialError", {
@@ -68,7 +70,7 @@ export default function Home() {
                                              count: files.length,
                                         })}
                                    </p>
-                                   <p className="text-sm text-muted-foreground">
+                                   <p className={`${typographyStyles.bodySmall} ${typographyStyles.muted}`}>
                                         {t("pages.home.availableSummary", {
                                              count: availableCount,
                                         })}
@@ -89,7 +91,7 @@ export default function Home() {
                          ) : loadError.tv_show ? (
                               <p
                                    aria-live="assertive"
-                                   className="type-error"
+                                   className={typographyStyles.error}
                                    role="alert"
                               >
                                    {t("pages.tvShows.loadError")}{" "}
@@ -100,7 +102,7 @@ export default function Home() {
                                    {scanError.tv_show && (
                                       <p
                                            aria-live="assertive"
-                                           className="type-error"
+                                           className={typographyStyles.error}
                                            role="alert"
                                       >
                                            {t("pages.tvShows.scanError")}{" "}
@@ -111,7 +113,7 @@ export default function Home() {
                                       scanSummary.tv_show.errorCount > 0 && (
                                            <p
                                                 aria-live="polite"
-                                                className="text-sm text-muted-foreground"
+                                                className={`${typographyStyles.bodySmall} ${typographyStyles.muted}`}
                                                 role="status"
                                            >
                                                 {t("pages.movies.scanPartialError", {
@@ -120,7 +122,7 @@ export default function Home() {
                                                 })}
                                            </p>
                                       )}
-                                   <p className="text-sm text-muted-foreground">
+                                   <p className={`${typographyStyles.bodySmall} ${typographyStyles.muted}`}>
                                       {t("pages.home.tvShowSummary", {
                                            count: tvShows.length,
                                       })}
@@ -128,7 +130,7 @@ export default function Home() {
                               </>
                          )}
                     </CardContent>
-                    <CardFooter className="flex flex-wrap gap-3 border-0 bg-transparent px-6 pt-0 pb-0">
+                    <CardFooter className={styles.cardFooter}>
                          <Link
                               className={buttonVariants({
                                    size: "lg",

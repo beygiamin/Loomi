@@ -1,0 +1,42 @@
+@reference "../../../styles/index.css";
+
+.page {
+     @apply flex flex-col gap-6;
+}
+
+.header {
+     @apply flex flex-col gap-4;
+}
+
+.backLink {
+     @apply flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground;
+}
+
+:global([data-slot="card"]).card {
+     @apply gap-4 rounded-lg border border-border bg-transparent py-6 shadow-none ring-0;
+}
+
+:global([data-slot="card-header"]).cardHeader,
+:global([data-slot="card-content"]).cardContent {
+     @apply px-6;
+}
+
+.title {
+     @apply text-lg font-semibold;
+}
+
+.detailsList {
+     @apply flex flex-col gap-4;
+}
+
+.detailItem {
+     @apply flex flex-col gap-1;
+}
+
+.filePath {
+     @apply break-all text-sm;
+}
+
+:global([data-slot="card-footer"]).cardFooter {
+     @apply border-0 bg-transparent px-6 pt-0 pb-0;
+}

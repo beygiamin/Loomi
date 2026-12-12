@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import i18n from "@/i18n";
 import { Button } from "@/components/ui/button/Button";
+import styles from "@/styles/layout.module.css";
 
 type ErrorBoundaryProps = {
      children: ReactNode;
@@ -27,12 +28,12 @@ export class ErrorBoundary extends Component<
      render() {
           if (this.state.hasError) {
                return (
-                    <main className="layout-error-screen">
-                         <h1 className="text-lg font-semibold">
+                    <main className={styles.errorScreen}>
+                         <h1 className={styles.errorTitle}>
                               {i18n.t("common.somethingWentWrong")}
                          </h1>
                          <Button
-                              className="layout-error-action"
+                              className={styles.errorAction}
                               onClick={() => window.location.reload()}
                               type="button"
                               variant="outline"

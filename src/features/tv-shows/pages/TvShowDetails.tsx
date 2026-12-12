@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
@@ -20,11 +19,13 @@ import { MediaFileCard } from "@/features/media/components/MediaFileCard";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
 import type { TvShowDetails as TvShowDetailsModel } from "@/features/media/types";
 import { getEpisodeTitle } from "@/features/tv-shows/utils/getEpisodeTitle";
+import styles from "./TvShowDetails.module.css";
+import typographyStyles from "@/styles/typography.module.css";
 
 export default function TvShowDetails() {
      const { id } = useParams<{ id: string }>();
      const { t, i18n } = useTranslation();
-     const { refreshMedia } = useMediaLibrary();
+     const { refreshMedia, getTvShow, openTvEpisodeFile } = useMediaLibrary();
      const [show, setShow] = useState<TvShowDetailsModel | null>(null);
      const [isLoading, setIsLoading] = useState(true);
      const [loadError, setLoadError] = useState<string | null>(null);
@@ -46,11 +47,13 @@ export default function TvShowDetails() {
                };
           }
 
-          void invoke<TvShowDetailsModel | null>("get_tv_show", { id: showId })
+          void getTvShow(showId)
                .then(result => {
                     if (isMounted) {
                          setShow(result);
-                         setSelectedSeason(result?.seasons[0]?.seasonNumber ?? null);
+                         setSelectedSeason(
+                              result?.getSeasons()[0]?.seasonNumber ?? null,
+                         );
                     }
                })
                .catch(error => {
@@ -68,14 +71,14 @@ export default function TvShowDetails() {
           return () => {
                isMounted = false;
           };
-     }, [showId]);
+     }, [getTvShow, showId]);
 
      async function openFile(path: string, fileId: number) {
           setLaunchError(null);
           setOpeningFileId(fileId);
 
           try {
-               await invoke("open_tv_episode_file", { path });
+               await openTvEpisodeFile(path);
           } catch (error) {
                console.error(`Unable to launch TV episode file '${path}':`, error);
                setLaunchError(String(error));
@@ -85,11 +88,12 @@ export default function TvShowDetails() {
           }
      }
 
-     const season = show?.seasons.find(
-          item => item.seasonNumber === selectedSeason,
-     );
+     const season =
+          selectedSeason === null
+               ? undefined
+               : show?.findSeason(selectedSeason);
      const seasons =
-          show?.seasons.map(item => ({
+          show?.getSeasons().map(item => ({
                value: item.seasonNumber,
                label: t("pages.tvShowDetails.seasonOption", {
                     number: item.seasonNumber,
@@ -97,21 +101,21 @@ export default function TvShowDetails() {
           })) ?? [];
 
      return (
-          <section className="flex flex-col gap-6">
-               <div className="flex flex-col gap-4">
+          <section className={styles.page}>
+               <div className={styles.header}>
                     <Link
-                         className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                         className={styles.backLink}
                          to="/tv-shows"
                     >
                          <ArrowLeft aria-hidden="true" />
                          {t("pages.tvShowDetails.backToShows")}
                     </Link>
-                    <h1 className="type-page-title">
+                    <h1 className={typographyStyles.pageTitle}>
                          {show?.title ?? t("pages.tvShowDetails.title")}
                     </h1>
                </div>
                {launchError && (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.tvShowDetails.launchError")} {launchError}
                     </p>
                )}
@@ -120,23 +124,23 @@ export default function TvShowDetails() {
                          {t("pages.tvShowDetails.loading")}
                     </p>
                ) : loadError ? (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.tvShowDetails.loadError")} {loadError}
                     </p>
                ) : show ? (
-                    <div className="flex flex-col gap-6">
+                    <div className={styles.showDetails}>
                          {show.overview && (
-                              <p className="text-muted-foreground">
+                              <p className={styles.overview}>
                                    {show.overview}
                               </p>
                          )}
-                         {show.seasons.length === 0 ? (
+                         {show.getSeasons().length === 0 ? (
                               <p>{t("pages.tvShowDetails.noEpisodes")}</p>
                          ) : (
                               <>
-                                   <div className="flex flex-col gap-2">
+                                   <div className={styles.seasonSelect}>
                                         <label
-                                             className="type-field-label"
+                                             className={typographyStyles.fieldLabel}
                                              htmlFor="season"
                                         >
                                              {t("pages.tvShowDetails.season")}
@@ -153,7 +157,7 @@ export default function TvShowDetails() {
                                              value={selectedSeason}
                                         >
                                              <SelectTrigger
-                                                  className="w-fit"
+                                                  className={styles.selectTrigger}
                                                   id="season"
                                              >
                                                   <SelectValue />
@@ -176,13 +180,13 @@ export default function TvShowDetails() {
                                         aria-label={t(
                                              "pages.tvShowDetails.episodes",
                                         )}
-                                        className="flex flex-col gap-4"
+                                        className={styles.episodeList}
                                    >
-                                        {season?.episodes.map(episode => (
+                                        {season?.getEpisodes().map(episode => (
                                              <li key={episode.id}>
-                                                  <Card className="gap-4 rounded-lg border border-border bg-transparent py-4 shadow-none ring-0">
-                                                       <CardHeader className="px-4">
-                                                            <h2 className="font-semibold">
+                                                  <Card className={styles.episodeCard}>
+                                                       <CardHeader className={styles.episodeHeader}>
+                                                            <h2 className={styles.episodeTitle}>
                                                                  {getEpisodeTitle(
                                                                       episode,
                                                                       i18n.resolvedLanguage ??
@@ -190,22 +194,22 @@ export default function TvShowDetails() {
                                                                  )}
                                                             </h2>
                                                             {episode.overview && (
-                                                                 <p className="text-sm text-muted-foreground">
+                                                                 <p className={styles.episodeOverview}>
                                                                       {episode.overview}
                                                                  </p>
                                                             )}
                                                        </CardHeader>
-                                                       <CardContent className="px-4">
-                                                            {episode.files.length ===
+                                                       <CardContent className={styles.episodeContent}>
+                                                            {episode.getFiles().length ===
                                                             0 ? (
-                                                                 <p className="text-sm text-muted-foreground">
+                                                                 <p className={styles.noFiles}>
                                                                       {t(
                                                                            "pages.tvShowDetails.noFiles",
                                                                       )}
                                                                  </p>
                                                             ) : (
-                                                                 <ul className="flex flex-col gap-3">
-                                                                      {episode.files.map(
+                                                                 <ul className={styles.fileList}>
+                                                                      {episode.getFiles().map(
                                                                            file => (
                                                                                 <MediaFileCard
                                                                                      availabilityLabel={t(

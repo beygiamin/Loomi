@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/Input";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
+import styles from "./TvShows.module.css";
+import typographyStyles from "@/styles/typography.module.css";
 
 export default function TvShows() {
      const { t } = useTranslation();
@@ -34,18 +36,19 @@ export default function TvShows() {
      }, [tvShows, search]);
 
      return (
-          <section className="flex flex-col gap-6">
-               <h1 className="type-page-title">{t("pages.tvShows.title")}</h1>
-               <div className="flex flex-wrap items-center gap-3">
+          <section className={styles.page}>
+               <h1 className={typographyStyles.pageTitle}>{t("pages.tvShows.title")}</h1>
+               <div className={styles.controls}>
                     <Input
                          aria-label={t("pages.tvShows.search")}
-                         className="max-w-sm"
+                         className={styles.searchInput}
                          onChange={event => setSearch(event.currentTarget.value)}
                          placeholder={t("pages.tvShows.searchPlaceholder")}
                          type="search"
                          value={search}
                     />
                     <Button
+                         className={styles.scanButton}
                          disabled={isScanning.tv_show}
                          onClick={() => void scanLibrary("tv_show")}
                          type="button"
@@ -53,7 +56,7 @@ export default function TvShows() {
                     >
                          <RefreshCw
                               className={
-                                   isScanning.tv_show ? "animate-spin" : undefined
+                                   isScanning.tv_show ? styles.spinningIcon : undefined
                               }
                               data-icon="inline-start"
                          />
@@ -63,7 +66,7 @@ export default function TvShows() {
                     </Button>
                </div>
                {scanError.tv_show && (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.tvShows.scanError")} {scanError.tv_show}
                     </p>
                )}
@@ -72,21 +75,21 @@ export default function TvShows() {
                          {t("pages.tvShows.loading")}
                     </p>
                ) : loadError.tv_show ? (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.tvShows.loadError")} {loadError.tv_show}
                     </p>
                ) : tvShows.length === 0 ? (
-                    <Empty className="items-start justify-start gap-0 border-0 p-0 text-start">
-                         <EmptyHeader className="items-start gap-0">
-                              <EmptyDescription className="text-start text-foreground">
+                    <Empty className={styles.emptyState}>
+                         <EmptyHeader className={styles.emptyHeader}>
+                              <EmptyDescription className={styles.emptyDescription}>
                                    {t("pages.tvShows.empty")}
                               </EmptyDescription>
                          </EmptyHeader>
                     </Empty>
                ) : matchingShows.length === 0 ? (
-                    <Empty className="items-start justify-start gap-0 border-0 p-0 text-start">
-                         <EmptyHeader className="items-start gap-0">
-                              <EmptyDescription className="text-start text-foreground">
+                    <Empty className={styles.emptyState}>
+                         <EmptyHeader className={styles.emptyHeader}>
+                              <EmptyDescription className={styles.emptyDescription}>
                                    {t("pages.tvShows.noSearchResults")}
                               </EmptyDescription>
                          </EmptyHeader>
@@ -94,15 +97,15 @@ export default function TvShows() {
                ) : (
                     <ul
                          aria-label={t("pages.tvShows.list")}
-                         className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4"
+                         className={styles.grid}
                     >
                          {matchingShows.map(show => (
                               <li key={show.id}>
-                                   <Card className="gap-0 rounded-lg border border-border bg-transparent py-4 shadow-none ring-0">
-                                        <CardHeader className="px-4">
-                                             <CardTitle className="text-sm font-medium">
+                                   <Card className={styles.showCard}>
+                                        <CardHeader className={styles.cardHeader}>
+                                             <CardTitle className={styles.cardTitle}>
                                                   <Link
-                                                       className="hover:text-primary"
+                                                       className={styles.showLink}
                                                        to={`/tv-shows/${show.id}`}
                                                   >
                                                        {show.title}
@@ -110,8 +113,8 @@ export default function TvShows() {
                                              </CardTitle>
                                         </CardHeader>
                                         {show.overview && (
-                                             <CardContent className="mt-2 px-4">
-                                                  <p className="text-sm text-muted-foreground">
+                                             <CardContent className={styles.cardContent}>
+                                                  <p className={styles.overview}>
                                                        {show.overview}
                                                   </p>
                                              </CardContent>

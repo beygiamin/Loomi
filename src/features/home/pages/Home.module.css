@@ -1,0 +1,17 @@
+@reference "../../../styles/index.css";
+
+.page {
+     @apply flex flex-col gap-8;
+}
+
+:global([data-slot="card"]).card {
+     @apply gap-4 rounded-lg border border-border bg-transparent py-6 shadow-none ring-0;
+}
+
+:global([data-slot="card-content"]).cardContent {
+     @apply flex flex-col gap-4 px-6;
+}
+
+:global([data-slot="card-footer"]).cardFooter {
+     @apply flex flex-wrap gap-3 border-0 bg-transparent px-6 pt-0 pb-0;
+}

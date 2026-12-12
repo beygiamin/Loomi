@@ -8,7 +8,7 @@ import "@/i18n";
 describe("Header", () => {
      afterEach(cleanup);
 
-     it("uses a stacked compact layout before the desktop breakpoint", () => {
+     it("uses a hamburger on mobile and a link bar on desktop", () => {
           const { container } = render(
                <ThemeContext.Provider
                     value={{ theme: "system", setTheme: () => undefined }}
@@ -20,15 +20,13 @@ describe("Header", () => {
           );
 
           const headerRow = container.querySelector("header > div");
-          const navigation = screen.getByRole("navigation", {
-               name: "Main navigation",
+          const navigation = container.querySelector("nav");
+          const menuButton = screen.getByRole("button", {
+               name: "Open navigation",
           });
 
-          expect(headerRow?.className).toContain("flex-col");
-          expect(headerRow?.className).toContain("sm:grid");
-          expect(navigation.className).toContain("min-w-0");
-          expect(navigation.querySelector("ul")?.className).toContain(
-               "grid-cols-5",
-          );
+          expect(headerRow?.className).not.toMatch(/\b(?:justify-between|lg:grid)\b/);
+          expect(navigation?.className).not.toMatch(/\b(?:hidden|lg:flex)\b/);
+          expect(menuButton.className).not.toContain("lg:hidden");
      });
 });

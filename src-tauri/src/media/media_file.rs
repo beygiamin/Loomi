@@ -16,6 +16,20 @@ pub struct MediaFile {
     pub availability: FileStatus,
 }
 
+impl MediaFile {
+    pub fn is_available(&self) -> bool {
+        self.availability == FileStatus::Available
+    }
+
+    pub fn is_missing(&self) -> bool {
+        self.availability == FileStatus::Missing
+    }
+
+    pub fn find_by_id(files: &[Self], id: i64) -> Option<&Self> {
+        files.iter().find(|file| file.id == id)
+    }
+}
+
 /// Whether the file at a [`MediaFile::path`] was last known to be accessible.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]

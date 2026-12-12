@@ -47,6 +47,43 @@ describe("Movies", () => {
           await changeAppLanguage(DEFAULT_LOCALE);
      });
 
+     it("stacks search and scan controls on narrow screens", async () => {
+          invokeMock.mockImplementation(async command => {
+               if (command === TauriCommand.ScanLibrary) {
+                    return scanSummary;
+               }
+
+               if (
+                    command === TauriCommand.ListMovieFiles ||
+                    command === TauriCommand.ListTvShows
+               ) {
+                    return [];
+               }
+
+               return unexpectedCommand(command);
+          });
+
+          render(
+               <MemoryRouter>
+                    <MediaLibraryProvider>
+                         <Movies />
+                    </MediaLibraryProvider>
+               </MemoryRouter>,
+          );
+
+          const search = await screen.findByRole("searchbox", {
+               name: "Search by filename",
+          });
+          const controls = search.parentElement;
+          const scanButton = screen.getByRole("button", {
+               name: "Scan library",
+          });
+
+          expect(controls?.className).not.toMatch(/\b(?:flex-col|sm:flex-row)\b/);
+          expect(search.className).not.toContain("w-full");
+          expect(scanButton.className).not.toContain("w-full");
+     });
+
      it("opens a selected available file and displays launch failures", async () => {
           invokeMock.mockImplementation(async command => {
                if (command === TauriCommand.ScanLibrary) {

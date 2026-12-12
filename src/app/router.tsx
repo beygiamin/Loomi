@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button/Button";
 import { AppShell } from "@/components/layout/AppShell";
+import styles from "@/styles/layout.module.css";
 
 function RouteLoadingFallback() {
      const { t } = useTranslation();
@@ -14,7 +15,7 @@ function RouteLoadingFallback() {
      return (
           <div
                aria-live="polite"
-               className="layout-loading-state"
+               className={styles.loading}
                role="status"
           >
                {t("common.loadingPage")}
@@ -33,14 +34,14 @@ function RouteErrorFallback() {
      return (
           <div
                aria-live="assertive"
-               className="layout-error-screen"
+               className={styles.errorScreen}
                role="alert"
           >
-               <h1 className="text-lg font-semibold">
+               <h1 className={styles.errorTitle}>
                     {t("common.somethingWentWrong")}
                </h1>
                <Button
-                    className="layout-error-action"
+                    className={styles.errorAction}
                     onClick={() => window.location.reload()}
                     type="button"
                     variant="outline"

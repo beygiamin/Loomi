@@ -1,13 +1,24 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+     cleanup,
+     render,
+     screen,
+     waitFor,
+     within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, expectTypeOf, it } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { ThemeContext } from "@/app/providers/theme-context";
 import type { NavigationItem } from "@/types/navigation";
 import { Navbar } from "./Navbar";
+import { changeAppLanguage } from "@/i18n";
 import "@/i18n";
 
 describe("Navbar", () => {
-     afterEach(cleanup);
+     afterEach(async () => {
+          cleanup();
+          await changeAppLanguage("en");
+     });
 
      it("exposes a reusable navigation item type", () => {
           expectTypeOf<NavigationItem>().toMatchTypeOf<{
@@ -38,5 +49,40 @@ describe("Navbar", () => {
                     .getAllByRole("link")
                     .map(link => link.getAttribute("href")),
           ).toEqual(["/", "/movies", "/tv-shows", "/search", "/settings"]);
+     });
+
+     it("opens a right-side navigation drawer for Persian and closes after navigation", async () => {
+          await changeAppLanguage("fa");
+          const user = userEvent.setup();
+
+          render(
+               <ThemeContext.Provider
+                    value={{ theme: "system", setTheme: () => undefined }}
+               >
+                    <MemoryRouter>
+                         <Navbar />
+                    </MemoryRouter>
+               </ThemeContext.Provider>,
+          );
+
+          expect(document.documentElement.dir).toBe("rtl");
+          await user.click(
+               screen.getByRole("button", { name: "باز کردن پیمایش" }),
+          );
+
+          const dialog = await screen.findByRole("dialog", {
+               name: "پیمایش اصلی",
+          });
+          const navigation = within(dialog).getByRole("navigation", {
+               name: "پیمایش اصلی",
+          });
+          const drawer = navigation.closest(
+               '[data-slot="mobile-navigation-drawer"]',
+          );
+
+          expect(drawer?.className).not.toContain("start-0");
+          await user.click(within(navigation).getByRole("link", { name: "فیلم‌ها" }));
+
+          await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
      });
 });

@@ -14,6 +14,13 @@ movie-file record stores its filename, optional byte size, and availability.
 Schema migrations are embedded, transactional SQL migrations tracked with
 SQLite's `user_version`.
 
+The Rust repository maps and queries these tables with SeaORM Sync. Its
+synchronous SQLite connection remains on a dedicated library database worker
+thread because the connection cannot be shared through Tauri's `Send`/`Sync`
+state boundary. The repository handle dispatches synchronous requests to that
+worker, keeping transactions and the Unit of Work on the connection's thread
+without changing the Tauri command API.
+
 Normalize paths lexically without resolving symlinks. Path keys compare
 case-insensitively on Windows and macOS and case-sensitively on Linux. This
 matches common platform defaults; case-sensitive macOS volumes are a known

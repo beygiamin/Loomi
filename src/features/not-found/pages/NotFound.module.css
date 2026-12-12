@@ -1,0 +1,10 @@
+@reference "../../../styles/index.css";
+
+.page {
+     @apply flex flex-col items-start gap-4;
+}
+
+.homeLink.homeLink {
+     height: auto;
+     padding-inline: 0;
+}

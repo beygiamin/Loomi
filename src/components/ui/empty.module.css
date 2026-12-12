@@ -1,0 +1,50 @@
+@reference "../../styles/index.css";
+
+.empty {
+     @apply flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-xl border-dashed p-6 text-center text-balance;
+}
+
+.header {
+     @apply flex max-w-sm flex-col items-center gap-2;
+}
+
+.media {
+     @apply mb-2 flex shrink-0 items-center justify-center;
+}
+
+.media svg {
+     pointer-events: none;
+     flex-shrink: 0;
+}
+
+.mediaDefault {
+     background: transparent;
+}
+
+.mediaIcon {
+     @apply flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground;
+}
+
+.mediaIcon svg {
+     @apply size-4;
+}
+
+.title {
+     @apply text-sm font-medium tracking-tight;
+}
+
+.description {
+     @apply text-sm/relaxed text-muted-foreground;
+}
+
+.description > a {
+     @apply underline underline-offset-4;
+}
+
+.description > a:hover {
+     @apply text-primary;
+}
+
+.content {
+     @apply flex w-full max-w-sm min-w-0 flex-col items-center gap-2.5 text-sm text-balance;
+}

@@ -1,0 +1,66 @@
+@reference "./index.css";
+
+.pageTitle {
+     @apply font-heading text-headline-lg-mobile font-semibold;
+}
+
+.display {
+     @apply font-heading text-display-xl-mobile;
+}
+
+.sectionTitle {
+     @apply font-heading text-headline-md font-semibold;
+}
+
+.cardTitle {
+     @apply font-heading text-headline-sm font-semibold;
+}
+
+.bodyLarge {
+     @apply font-body text-body-lg;
+}
+
+.body {
+     @apply font-body text-body-md;
+}
+
+.fieldLabel {
+     @apply font-body text-label-lg font-medium;
+}
+
+.fieldHint {
+     @apply font-body text-body-sm text-muted-foreground;
+}
+
+.caption {
+     @apply font-body text-label-md text-muted-foreground;
+}
+
+.overline {
+     @apply font-body text-label-sm font-semibold uppercase text-muted-foreground;
+}
+
+.metadata {
+     @apply font-mono text-label-md text-muted-foreground;
+}
+
+.error {
+     @apply font-body text-body-sm text-destructive;
+}
+
+.bodySmall {
+     @apply font-body text-body-sm;
+}
+
+.muted {
+     @apply text-muted-foreground;
+}
+
+@media (min-width: 48rem) {
+     .display {
+          @apply text-display-xl;
+     }
+     .pageTitle {
+          @apply text-headline-lg;
+     }
+}

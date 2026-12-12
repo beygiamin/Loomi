@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button/Button";
@@ -11,6 +10,8 @@ import {
 import { Input } from "@/components/ui/Input";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
 import { MovieGrid } from "../components/MovieGrid";
+import styles from "./Movies.module.css";
+import typographyStyles from "@/styles/typography.module.css";
 
 export default function Movies() {
      const { t } = useTranslation();
@@ -23,6 +24,7 @@ export default function Movies() {
           scanLibrary,
           scanSummary,
           refreshMedia,
+          openMovieFile,
      } = useMediaLibrary();
      const isMovieScanning = isScanning.movie;
      const movieLoadError = loadError.movie;
@@ -43,7 +45,7 @@ export default function Movies() {
           setOpeningFileId(fileId);
 
           try {
-               await invoke("open_movie_file", { path });
+               await openMovieFile(path);
           } catch (error) {
                console.error(`Unable to launch movie file '${path}':`, error);
                setLaunchError(String(error));
@@ -54,18 +56,19 @@ export default function Movies() {
      }
 
      return (
-          <section className="flex flex-col gap-6">
-               <h1 className="type-page-title">{t("pages.movies.title")}</h1>
-               <div className="flex flex-wrap items-center gap-3">
+          <section className={styles.page}>
+               <h1 className={typographyStyles.pageTitle}>{t("pages.movies.title")}</h1>
+               <div className={styles.controls}>
                     <Input
                          aria-label={t("pages.movies.search")}
-                         className="max-w-sm"
+                         className={styles.searchInput}
                          onChange={event => setSearch(event.currentTarget.value)}
                          placeholder={t("pages.movies.searchPlaceholder")}
                          type="search"
                          value={search}
                     />
                     <Button
+                         className={styles.scanButton}
                          disabled={isMovieScanning}
                          onClick={() => void scanLibrary("movie")}
                          type="button"
@@ -73,7 +76,7 @@ export default function Movies() {
                     >
                          <RefreshCw
                               data-icon="inline-start"
-                              className={isMovieScanning ? "animate-spin" : undefined}
+                              className={isMovieScanning ? styles.spinningIcon : undefined}
                          />
                          {isMovieScanning
                               ? t("pages.movies.scanning")
@@ -81,12 +84,12 @@ export default function Movies() {
                     </Button>
                </div>
                {launchError && (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.movies.launchError")} {launchError}
                     </p>
                )}
                {movieScanError && (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.movies.scanError")} {movieScanError}
                     </p>
                )}
@@ -95,21 +98,21 @@ export default function Movies() {
                          {t("pages.movies.loading")}
                     </p>
                ) : movieLoadError ? (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.movies.loadError")} {movieLoadError}
                     </p>
                ) : files.length === 0 ? (
-                    <Empty className="items-start justify-start gap-0 border-0 p-0 text-start">
-                         <EmptyHeader className="items-start gap-0">
-                              <EmptyDescription className="text-start text-foreground">
+                    <Empty className={styles.emptyState}>
+                         <EmptyHeader className={styles.emptyHeader}>
+                              <EmptyDescription className={styles.emptyDescription}>
                                    {t("pages.movies.empty")}
                               </EmptyDescription>
                          </EmptyHeader>
                     </Empty>
                ) : matchingFiles.length === 0 ? (
-                    <Empty className="items-start justify-start gap-0 border-0 p-0 text-start">
-                         <EmptyHeader className="items-start gap-0">
-                              <EmptyDescription className="text-start text-foreground">
+                    <Empty className={styles.emptyState}>
+                         <EmptyHeader className={styles.emptyHeader}>
+                              <EmptyDescription className={styles.emptyDescription}>
                                    {t("pages.movies.noSearchResults")}
                               </EmptyDescription>
                          </EmptyHeader>
@@ -122,7 +125,7 @@ export default function Movies() {
                     />
                )}
                {movieScanSummary && (
-                    <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                    <div className={styles.scanSummary}>
                          <p aria-live="polite" role="status">
                               {t("pages.movies.scanSummary", {
                                    rootsScanned: movieScanSummary.rootsScanned,
@@ -139,7 +142,7 @@ export default function Movies() {
                                              count: movieScanSummary.errorCount,
                                         })}
                                    </p>
-                                   <ul className="flex flex-col gap-1">
+                                   <ul className={styles.scanErrors}>
                                         {movieScanSummary.errors.map(error => (
                                              <li dir="ltr" key={error}>
                                                   {error}

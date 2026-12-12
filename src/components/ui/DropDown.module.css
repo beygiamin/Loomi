@@ -1,0 +1,119 @@
+@reference "../../styles/index.css";
+
+.positioner {
+     z-index: 50;
+     isolation: isolate;
+     outline: none;
+}
+
+.content,
+.subContent {
+     @apply z-50 max-h-(--available-height) overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground ring-1 ring-foreground/10 outline-none;
+     width: var(--anchor-width);
+     min-width: 8rem;
+     transform-origin: var(--transform-origin);
+     box-shadow: var(--shadow-md);
+     transition-duration: 100ms;
+}
+
+.subContent {
+     width: auto;
+     min-width: 6rem;
+     box-shadow: var(--shadow-lg);
+}
+
+.content[data-open],
+.subContent[data-open] {
+     animation: dropdown-enter 100ms ease-out;
+}
+
+.content[data-closed],
+.subContent[data-closed] {
+     animation: dropdown-exit 100ms ease-in;
+}
+
+.label {
+     @apply px-1.5 py-1 text-xs font-medium text-muted-foreground;
+}
+
+.item,
+.checkItem,
+.subTrigger {
+     @apply relative flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-none select-none;
+}
+
+.item:focus,
+.checkItem:focus,
+.subTrigger:focus,
+.subTrigger[data-popup-open],
+.subTrigger[data-open] {
+     @apply bg-accent text-accent-foreground;
+}
+
+.item[data-inset="true"],
+.checkItem[data-inset="true"],
+.subTrigger[data-inset="true"],
+.label[data-inset="true"] {
+     padding-inline-start: 1.75rem;
+}
+
+.item[data-variant="destructive"] {
+     @apply text-destructive;
+}
+
+.item[data-variant="destructive"]:focus {
+     @apply bg-destructive/10 text-destructive;
+}
+
+.item[data-disabled],
+.checkItem[data-disabled] {
+     pointer-events: none;
+     opacity: 0.5;
+}
+
+.item svg,
+.checkItem svg,
+.subTrigger svg {
+     pointer-events: none;
+     flex-shrink: 0;
+     width: 1rem;
+     height: 1rem;
+}
+
+.indicator {
+     @apply pointer-events-none absolute inset-e-2 flex items-center justify-center;
+}
+
+.subTriggerIcon {
+     @apply ms-auto;
+}
+
+:global([dir="rtl"]) .subTriggerIcon {
+     transform: rotate(180deg);
+}
+
+.separator {
+     @apply -mx-1 my-1 h-px bg-border;
+}
+
+.shortcut {
+     @apply ms-auto text-xs tracking-widest text-muted-foreground;
+}
+
+.item:focus .shortcut {
+     @apply text-accent-foreground;
+}
+
+:global(.dark) .item[data-variant="destructive"]:focus {
+     @apply bg-destructive/20;
+}
+
+@keyframes dropdown-enter {
+     from { opacity: 0; transform: scale(0.95); }
+     to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes dropdown-exit {
+     from { opacity: 1; transform: scale(1); }
+     to { opacity: 0; transform: scale(0.95); }
+}

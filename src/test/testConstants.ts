@@ -7,6 +7,7 @@ export enum TauriCommand {
      OpenTvEpisodeFile = "open_tv_episode_file",
      ListLibraryRoots = "list_library_roots",
      AddLibraryRoot = "add_library_root",
+     RemoveLibraryRoot = "remove_library_root",
      RetryLibraryStorage = "retry_library_storage",
 }
 

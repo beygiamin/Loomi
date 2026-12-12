@@ -28,11 +28,46 @@ pub struct TvShowDetails {
     pub seasons: Vec<Season>,
 }
 
+impl TvShowDetails {
+    pub fn seasons(&self) -> &[Season] {
+        &self.seasons
+    }
+
+    pub fn find_season(&self, season_number: u32) -> Option<&Season> {
+        self.seasons
+            .iter()
+            .find(|season| season.season_number == season_number)
+    }
+
+    pub fn episodes(&self) -> impl Iterator<Item = &Episode> {
+        self.seasons
+            .iter()
+            .flat_map(|season| season.episodes.iter())
+    }
+
+    pub fn find_episode(&self, season_number: u32, episode_number: u32) -> Option<&Episode> {
+        self.find_season(season_number)?
+            .find_episode(episode_number)
+    }
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Season {
     pub season_number: u32,
     pub episodes: Vec<Episode>,
+}
+
+impl Season {
+    pub fn episodes(&self) -> &[Episode] {
+        &self.episodes
+    }
+
+    pub fn find_episode(&self, episode_number: u32) -> Option<&Episode> {
+        self.episodes
+            .iter()
+            .find(|episode| episode.episode_number == episode_number)
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -44,6 +79,20 @@ pub struct Episode {
     pub title: String,
     pub overview: Option<String>,
     pub files: Vec<MediaFile>,
+}
+
+impl Episode {
+    pub fn files(&self) -> &[MediaFile] {
+        &self.files
+    }
+
+    pub fn find_file(&self, id: i64) -> Option<&MediaFile> {
+        self.files.iter().find(|file| file.id == id)
+    }
+
+    pub fn find_file_by_path(&self, path: &str) -> Option<&MediaFile> {
+        self.files.iter().find(|file| file.path == path)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -81,7 +130,7 @@ pub(crate) fn parse_episode_path(path: &std::path::Path) -> Option<(String, u32,
 
     let (start, _, season, episode) = matched?;
     let title_prefix = normalize_show_title(
-        &stem[..start].trim_matches(|character: char| !character.is_alphanumeric()),
+        stem[..start].trim_matches(|character: char| !character.is_alphanumeric()),
     );
 
     let title = if title_prefix.is_empty() {
@@ -221,8 +270,58 @@ fn normalize_show_title(title: &str) -> String {
 mod tests {
     use std::path::Path;
 
-    use super::{open_episode_file, parse_episode_path};
+    use super::{open_episode_file, parse_episode_path, Episode, Season, TvShowDetails};
+    use crate::media::{FileStatus, MediaFile};
     use crate::test_support::TestFixture;
+
+    fn episode(id: i64, season_number: u32, episode_number: u32) -> Episode {
+        Episode {
+            id,
+            season_number,
+            episode_number,
+            title: format!("Episode {episode_number}"),
+            overview: None,
+            files: vec![MediaFile {
+                id: 22,
+                path: "/tv/Example.Show.S01E02.mkv".to_owned(),
+                filename: "Example.Show.S01E02.mkv".to_owned(),
+                file_size_bytes: Some(120),
+                availability: FileStatus::Available,
+            }],
+        }
+    }
+
+    #[test]
+    fn tv_show_seasons_and_episodes_find_their_children() {
+        let show = TvShowDetails {
+            id: 7,
+            title: "Example Show".to_owned(),
+            overview: None,
+            poster_path: None,
+            backdrop_path: None,
+            rating: None,
+            seasons: vec![Season {
+                season_number: 1,
+                episodes: vec![episode(13, 1, 2)],
+            }],
+        };
+
+        let season = show.find_season(1).unwrap();
+        let episode = season.find_episode(2).unwrap();
+
+        assert_eq!(show.find_season(1).unwrap().season_number, 1);
+        assert_eq!(season.find_episode(2).unwrap().episode_number, 2);
+        assert_eq!(
+            episode.find_file(22).unwrap().filename,
+            "Example.Show.S01E02.mkv"
+        );
+        assert_eq!(season.episodes().len(), 1);
+        assert_eq!(episode.files().len(), 1);
+        assert_eq!(
+            episode.find_file(22).unwrap().filename,
+            "Example.Show.S01E02.mkv"
+        );
+    }
 
     #[test]
     fn parses_sxxexx_and_x_separated_filenames() {

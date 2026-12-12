@@ -1,0 +1,41 @@
+@reference "../../../styles/index.css";
+
+.listItem {
+     @apply min-w-0;
+}
+
+:global([data-slot="card"]).card {
+     @apply min-w-0 gap-4 rounded-lg border border-border bg-transparent py-4 shadow-none ring-0;
+}
+
+:global([data-slot="card-header"]).cardHeader {
+     @apply min-w-0 gap-2 px-4;
+}
+
+:global([data-slot="card-title"]).cardTitle {
+     @apply min-w-0 text-sm font-medium;
+}
+
+.titleLink {
+     @apply truncate font-medium hover:text-primary;
+}
+
+.titleText {
+     @apply font-medium;
+}
+
+.path {
+     word-break: break-all;
+}
+
+.availability {
+     @apply text-sm text-muted-foreground;
+}
+
+:global([data-slot="card-footer"]).cardFooter {
+     @apply border-0 bg-transparent p-0 px-4;
+}
+
+.openButton {
+     align-self: flex-start;
+}

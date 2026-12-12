@@ -7,12 +7,17 @@ import {
      useState,
      type ReactNode,
 } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import {
+     TauriMediaLibraryRepository,
+     type MediaLibraryRepository,
+} from "./repository";
 import type {
+     LibraryRoot,
      LibraryScanSummary,
      MediaFile,
      MediaType,
      TvShow,
+     TvShowDetails,
 } from "./types";
 
 type PerType<T> = Record<MediaType, T>;
@@ -27,6 +32,16 @@ type MediaLibraryContextValue = {
      scanSummary: PerType<LibraryScanSummary | null>;
      scanLibrary: (mediaType: MediaType) => Promise<void>;
      refreshMedia: (mediaType: MediaType) => Promise<void>;
+     getTvShow: (id: number) => Promise<TvShowDetails | null>;
+     listLibraryRoots: (mediaType: MediaType) => Promise<LibraryRoot[]>;
+     addLibraryRoot: (
+          path: string,
+          mediaType: MediaType,
+     ) => Promise<LibraryRoot>;
+     removeLibraryRoot: (path: string, mediaType: MediaType) => Promise<void>;
+     retryLibraryStorage: () => Promise<void>;
+     openMovieFile: (path: string) => Promise<void>;
+     openTvEpisodeFile: (path: string) => Promise<void>;
 };
 
 const emptyPerType = <T,>(value: T): PerType<T> => ({
@@ -38,9 +53,17 @@ const MediaLibraryContext = createContext<MediaLibraryContextValue | null>(null)
 
 type MediaLibraryProviderProps = {
      children: ReactNode;
+     repository?: MediaLibraryRepository;
 };
 
-export function MediaLibraryProvider({ children }: MediaLibraryProviderProps) {
+export function MediaLibraryProvider({
+     children,
+     repository,
+}: MediaLibraryProviderProps) {
+     const [tauriRepository] = useState(
+          () => new TauriMediaLibraryRepository(),
+     );
+     const mediaRepository = repository ?? tauriRepository;
      const [movies, setMovies] = useState<MediaFile[]>([]);
      const [tvShows, setTvShows] = useState<TvShow[]>([]);
      const [isLoading, setIsLoading] = useState(() => emptyPerType(true));
@@ -55,13 +78,43 @@ export function MediaLibraryProvider({ children }: MediaLibraryProviderProps) {
           PerType<LibraryScanSummary | null>
      >(() => emptyPerType(null));
      const scanPromises = useRef<Partial<Record<MediaType, Promise<void>>>>({});
+     const getTvShow = useCallback(
+          (id: number) => mediaRepository.getTvShow(id),
+          [mediaRepository],
+     );
+     const listLibraryRoots = useCallback(
+          (mediaType: MediaType) => mediaRepository.listLibraryRoots(mediaType),
+          [mediaRepository],
+     );
+     const addLibraryRoot = useCallback(
+          (path: string, mediaType: MediaType) =>
+               mediaRepository.addLibraryRoot(path, mediaType),
+          [mediaRepository],
+     );
+     const removeLibraryRoot = useCallback(
+          (path: string, mediaType: MediaType) =>
+               mediaRepository.removeLibraryRoot(path, mediaType),
+          [mediaRepository],
+     );
+     const retryLibraryStorage = useCallback(
+          () => mediaRepository.retryLibraryStorage(),
+          [mediaRepository],
+     );
+     const openMovieFile = useCallback(
+          (path: string) => mediaRepository.openMovieFile(path),
+          [mediaRepository],
+     );
+     const openTvEpisodeFile = useCallback(
+          (path: string) => mediaRepository.openTvEpisodeFile(path),
+          [mediaRepository],
+     );
 
      const refreshMedia = useCallback(async (mediaType: MediaType) => {
           try {
                if (mediaType === "movie") {
-                    setMovies(await invoke<MediaFile[]>("list_movie_files"));
+                    setMovies(await mediaRepository.listMovieFiles());
                } else {
-                    setTvShows(await invoke<TvShow[]>("list_tv_shows"));
+                    setTvShows(await mediaRepository.listTvShows());
                }
                setLoadError(current => ({ ...current, [mediaType]: null }));
           } catch (error) {
@@ -73,7 +126,7 @@ export function MediaLibraryProvider({ children }: MediaLibraryProviderProps) {
           } finally {
                setIsLoading(current => ({ ...current, [mediaType]: false }));
           }
-     }, []);
+     }, [mediaRepository]);
 
      const scanLibrary = useCallback(
           async (mediaType: MediaType) => {
@@ -87,10 +140,8 @@ export function MediaLibraryProvider({ children }: MediaLibraryProviderProps) {
                setScanSummary(current => ({ ...current, [mediaType]: null }));
                const currentScan = (async () => {
                     try {
-                         const summary = await invoke<LibraryScanSummary>(
-                              "scan_library",
-                              { mediaType },
-                         );
+                         const summary =
+                              await mediaRepository.scanLibrary(mediaType);
                          setScanSummary(current => ({
                               ...current,
                               [mediaType]: summary,
@@ -123,7 +174,7 @@ export function MediaLibraryProvider({ children }: MediaLibraryProviderProps) {
                     delete scanPromises.current[mediaType];
                }
           },
-          [refreshMedia],
+          [refreshMedia, mediaRepository],
      );
 
      useEffect(() => {
@@ -143,6 +194,13 @@ export function MediaLibraryProvider({ children }: MediaLibraryProviderProps) {
                     scanSummary,
                     scanLibrary,
                     refreshMedia,
+                    getTvShow,
+                    listLibraryRoots,
+                    addLibraryRoot,
+                    removeLibraryRoot,
+                    retryLibraryStorage,
+                    openMovieFile,
+                    openTvEpisodeFile,
                }}
           >
                {children}

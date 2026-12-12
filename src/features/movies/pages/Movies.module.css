@@ -1,0 +1,55 @@
+@reference "../../../styles/index.css";
+
+.page {
+     @apply flex flex-col gap-6;
+}
+
+.controls {
+     @apply flex flex-col items-stretch gap-3;
+}
+
+.searchInput {
+     @apply w-full;
+}
+
+.scanButton {
+     @apply w-full;
+}
+
+.spinningIcon {
+     @apply animate-spin;
+}
+
+.scanSummary {
+     @apply flex flex-col gap-1 text-sm text-muted-foreground;
+}
+
+.scanErrors {
+     @apply flex flex-col gap-1;
+}
+
+.emptyState.emptyState {
+     @apply items-start justify-start gap-0 border-0 p-0 text-start;
+}
+
+.emptyHeader.emptyHeader {
+     @apply items-start gap-0;
+}
+
+.emptyDescription.emptyDescription {
+     @apply text-start text-foreground;
+}
+
+@media (min-width: 40rem) {
+     .controls {
+          @apply flex-row items-center;
+     }
+
+     .searchInput {
+          max-width: 24rem;
+     }
+
+     .scanButton {
+          width: auto;
+     }
+}
