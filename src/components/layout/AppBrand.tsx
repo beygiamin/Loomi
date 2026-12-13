@@ -19,36 +19,52 @@ export function AppBrand({ compact = false }: AppBrandProps) {
                <span aria-hidden="true" className={styles.icon}>
                     <img alt="" src="/loomi.svg" />
                </span>
-               <MotionConfig reducedMotion="user">
-                    <span aria-hidden="true" className={styles.wordmark}>
-                         {Array.from(name).map((letter, index) => (
-                              <motion.span
-                                   animate={{
-                                        opacity: 1,
-                                        filter: "blur(0px)",
-                                        y: 0,
-                                   }}
-                                   className={styles.letter}
-                                   initial={{
-                                        opacity: 0,
-                                        filter: "blur(6px)",
-                                        y: "0.12em",
-                                   }}
-                                   key={`${letter}-${index}`}
-                                   transition={{
-                                        type: "spring",
-                                        stiffness: 300,
-                                        damping: 30,
-                                        delay: index * 0.04,
-                                        opacity: { duration: 0.3 },
-                                        filter: { duration: 0.3 },
-                                   }}
-                              >
-                                   {letter}
-                              </motion.span>
-                         ))}
-                    </span>
-               </MotionConfig>
+               {!compact && (
+                    <MotionConfig reducedMotion="user">
+                         <motion.span
+                              animate={{
+                                   opacity: [1, 1, 0],
+                                   maxWidth: ["10em", "10em", 0],
+                                   x: [0, 0, "-100%"],
+                              }}
+                              aria-hidden="true"
+                              className={styles.wordmark}
+                              initial={{ opacity: 1, maxWidth: "10em", x: 0 }}
+                              transition={{
+                                   duration: 4.8,
+                                   ease: "easeInOut",
+                                   times: [0, 0.82, 1],
+                              }}
+                         >
+                              {Array.from(name).map((letter, index) => (
+                                   <motion.span
+                                        animate={{
+                                             opacity: 1,
+                                             filter: "blur(0px)",
+                                             y: 0,
+                                        }}
+                                        className={styles.letter}
+                                        initial={{
+                                             opacity: 0,
+                                             filter: "blur(6px)",
+                                             y: "0.12em",
+                                        }}
+                                        key={`${letter}-${index}`}
+                                        transition={{
+                                             type: "spring",
+                                             stiffness: 260,
+                                             damping: 28,
+                                             delay: index * 0.1,
+                                             opacity: { duration: 0.45 },
+                                             filter: { duration: 0.45 },
+                                        }}
+                                   >
+                                        {letter}
+                                   </motion.span>
+                              ))}
+                         </motion.span>
+                    </MotionConfig>
+               )}
           </span>
      );
 }

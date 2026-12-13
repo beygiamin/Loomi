@@ -12,10 +12,6 @@
      @apply flex-1 py-8;
 }
 
-.loading {
-     @apply flex min-h-48 items-center justify-center text-sm text-muted-foreground;
-}
-
 .errorScreen {
      @apply fixed inset-0 flex flex-col items-center justify-center gap-4 bg-background p-6 text-foreground;
 }

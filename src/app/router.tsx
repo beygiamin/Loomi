@@ -9,20 +9,6 @@ import { Button } from "@/components/ui/button/Button";
 import { AppShell } from "@/components/layout/AppShell";
 import styles from "@/styles/layout.module.css";
 
-function RouteLoadingFallback() {
-     const { t } = useTranslation();
-
-     return (
-          <div
-               aria-live="polite"
-               className={styles.loading}
-               role="status"
-          >
-               {t("common.loadingPage")}
-          </div>
-     );
-}
-
 function RouteErrorFallback() {
      const error = useRouteError();
      const { t } = useTranslation();
@@ -56,7 +42,6 @@ const router = createHashRouter([
      {
           path: "/",
           element: <AppShell />,
-          HydrateFallback: RouteLoadingFallback,
           children: [
                {
                     index: true,
