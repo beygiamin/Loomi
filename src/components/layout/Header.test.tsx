@@ -25,7 +25,9 @@ describe("Header", () => {
                name: "Open navigation",
           });
 
-          expect(headerRow?.className).not.toMatch(/\b(?:justify-between|lg:grid)\b/);
+          expect(headerRow?.className).not.toMatch(
+               /\b(?:justify-between|lg:grid)\b/,
+          );
           expect(navigation?.className).not.toMatch(/\b(?:hidden|lg:flex)\b/);
           expect(menuButton.className).not.toContain("lg:hidden");
      });

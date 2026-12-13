@@ -16,10 +16,6 @@
      @apply inline-flex min-w-0 overflow-hidden whitespace-nowrap;
 }
 
-.letter {
-     @apply inline-block;
-}
-
 .compact {
      @apply gap-1.5 text-sm;
 }
