@@ -13,20 +13,12 @@
      @apply flex flex-wrap justify-center gap-1;
 }
 
-.mobileList {
-     @apply flex flex-col gap-1;
-}
-
 .listItem {
      @apply min-w-0;
 }
 
 .navLink {
      @apply block min-w-0 wrap-break-word rounded-md text-start transition-colors hover:bg-muted hover:text-foreground;
-}
-
-.mobileLink {
-     @apply min-h-11 px-3 py-2.5 text-base;
 }
 
 .desktopLink {
@@ -41,34 +33,6 @@
      @apply text-muted-foreground;
 }
 
-.menuButton {
-     @apply inline-flex;
-}
-
-.backdrop {
-     @apply fixed inset-0 z-50 bg-black/50 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0;
-}
-
-.drawer {
-     @apply fixed inset-y-0 z-50 flex h-dvh w-80 max-w-[85vw] flex-col gap-6 overflow-y-auto border-e border-border bg-background p-6 text-foreground shadow-xl outline-none;
-}
-
-.drawer[data-side="right"] {
-     right: 0;
-}
-
-.drawer[data-side="left"] {
-     left: 0;
-}
-
-.drawerTitle {
-     @apply sr-only;
-}
-
-.drawerHeader {
-     @apply flex items-center justify-between gap-4;
-}
-
 @media (min-width: 64rem) {
      .navbar {
           justify-self: center;
@@ -79,7 +43,4 @@
           @apply flex;
      }
 
-     .menuButton.menuButton {
-          display: none;
-     }
 }

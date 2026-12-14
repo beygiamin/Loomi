@@ -4,8 +4,6 @@
      },
      "navigation": {
           "ariaLabel": "پیمایش اصلی",
-          "openMenu": "باز کردن پیمایش",
-          "closeMenu": "بستن پیمایش",
           "home": "خانه",
           "movies": "فیلم‌ها",
           "tvShows": "سریال‌ها",

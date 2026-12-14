@@ -4,8 +4,6 @@
      },
      "navigation": {
           "ariaLabel": "Main navigation",
-          "openMenu": "Open navigation",
-          "closeMenu": "Close navigation",
           "home": "Home",
           "movies": "Movies",
           "tvShows": "TV Shows",
