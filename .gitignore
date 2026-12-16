@@ -25,6 +25,9 @@ dist-ssr
 
 #skills and agents
 .agents/*
+.awb/*
+.github/instructions/*
+.junie/*
 
 #designs ideas and template
 *.drawio

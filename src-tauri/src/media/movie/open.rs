@@ -76,3 +76,98 @@ pub(crate) fn open_movie_file(
         message,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::{open_movie_file, MovieOpenError};
+    use crate::test_support::{TempDir, SAMPLE_MOVIE_FILE_NAME, TEST_MEDIA_ROOT_DIRECTORY_NAME};
+
+    const MOVIE_CONTENTS: &[u8] = b"movie contents";
+    const LAUNCH_FAILURE_MESSAGE: &str = "default player is unavailable";
+
+    #[test]
+    fn existing_movie_file_is_passed_to_the_opener() {
+        let temp_dir = TempDir::new().unwrap();
+        let movie_path = temp_dir
+            .create_file(
+                Path::new(TEST_MEDIA_ROOT_DIRECTORY_NAME).join(SAMPLE_MOVIE_FILE_NAME),
+                MOVIE_CONTENTS,
+            )
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+        let mut opened_paths = Vec::new();
+
+        let result = open_movie_file(&movie_path, |path| {
+            opened_paths.push(path.to_owned());
+            Ok(())
+        });
+
+        assert!(result.is_ok());
+        assert_eq!(opened_paths, vec![movie_path]);
+    }
+
+    #[test]
+    fn missing_movie_files_return_an_unavailable_error_without_opening() {
+        let temp_dir = TempDir::new().unwrap();
+        let missing_path = temp_dir
+            .path()
+            .join(TEST_MEDIA_ROOT_DIRECTORY_NAME)
+            .join(SAMPLE_MOVIE_FILE_NAME)
+            .to_string_lossy()
+            .into_owned();
+
+        let error =
+            open_movie_file(&missing_path, |_| Err(LAUNCH_FAILURE_MESSAGE.to_owned())).unwrap_err();
+
+        assert!(matches!(
+            error,
+            MovieOpenError::Missing { ref path } if path == &missing_path
+        ));
+        assert!(error.confirms_unavailable());
+    }
+
+    #[test]
+    fn directories_return_a_non_file_error_without_opening() {
+        let temp_dir = TempDir::new().unwrap();
+        let directory_path = temp_dir
+            .create_dir(TEST_MEDIA_ROOT_DIRECTORY_NAME)
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+
+        let error = open_movie_file(&directory_path, |_| Err(LAUNCH_FAILURE_MESSAGE.to_owned()))
+            .unwrap_err();
+
+        assert!(matches!(
+            error,
+            MovieOpenError::NotAFile { ref path } if path == &directory_path
+        ));
+        assert!(error.confirms_unavailable());
+    }
+
+    #[test]
+    fn opener_failures_are_reported_with_the_original_path_and_message() {
+        let temp_dir = TempDir::new().unwrap();
+        let movie_path = temp_dir
+            .create_file(
+                Path::new(TEST_MEDIA_ROOT_DIRECTORY_NAME).join(SAMPLE_MOVIE_FILE_NAME),
+                MOVIE_CONTENTS,
+            )
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+
+        let error =
+            open_movie_file(&movie_path, |_| Err(LAUNCH_FAILURE_MESSAGE.to_owned())).unwrap_err();
+
+        assert!(matches!(
+            error,
+            MovieOpenError::Launch { ref path, ref message }
+                if path == &movie_path && message == LAUNCH_FAILURE_MESSAGE
+        ));
+        assert!(!error.confirms_unavailable());
+    }
+}

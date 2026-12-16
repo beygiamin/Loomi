@@ -77,3 +77,51 @@ impl FileStatus {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::FileStatus;
+
+    const AVAILABLE_DATABASE_VALUE: &str = "available";
+    const MISSING_DATABASE_VALUE: &str = "missing";
+    const UNKNOWN_DATABASE_VALUE: &str = "unknown";
+    const UNSUPPORTED_DATABASE_VALUE: &str = "processing";
+
+    #[test]
+    fn availability_database_values_remain_stable() {
+        let database_values = [
+            FileStatus::Available.as_database_value(),
+            FileStatus::Missing.as_database_value(),
+            FileStatus::Unknown.as_database_value(),
+        ];
+
+        assert_eq!(
+            database_values,
+            [
+                AVAILABLE_DATABASE_VALUE,
+                MISSING_DATABASE_VALUE,
+                UNKNOWN_DATABASE_VALUE,
+            ]
+        );
+    }
+
+    #[test]
+    fn database_availability_values_parse_to_their_statuses() {
+        let parsed_values = [
+            FileStatus::from_database_value(AVAILABLE_DATABASE_VALUE),
+            FileStatus::from_database_value(MISSING_DATABASE_VALUE),
+            FileStatus::from_database_value(UNKNOWN_DATABASE_VALUE),
+            FileStatus::from_database_value(UNSUPPORTED_DATABASE_VALUE),
+        ];
+
+        assert_eq!(
+            parsed_values,
+            [
+                Some(FileStatus::Available),
+                Some(FileStatus::Missing),
+                Some(FileStatus::Unknown),
+                None,
+            ]
+        );
+    }
+}

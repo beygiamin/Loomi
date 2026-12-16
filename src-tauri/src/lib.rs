@@ -1,6 +1,9 @@
 mod library;
 pub mod media;
 
+#[cfg(test)]
+mod test_support;
+
 use crate::media::{
     movie::open_movie_file as validate_and_open_movie_file,
     tv_show::{open_episode_file as validate_and_open_episode_file, TvShow, TvShowDetails},
@@ -277,4 +280,28 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use tauri::Manager;
+
+    use super::{list_library_roots, LibraryState};
+    use crate::media::MediaType;
+
+    const STORAGE_INITIALIZATION_FAILURE: &str = "test storage unavailable";
+    const EXPECTED_STORAGE_ERROR: &str =
+        "Unable to locate local library storage: test storage unavailable";
+
+    #[test]
+    fn list_library_roots_returns_storage_error_as_string() {
+        let app = tauri::test::mock_app();
+        app.manage(LibraryState::new(Err(
+            STORAGE_INITIALIZATION_FAILURE.to_owned()
+        )));
+
+        let error = list_library_roots(MediaType::Movie, app.state()).unwrap_err();
+
+        assert_eq!(error, EXPECTED_STORAGE_ERROR);
+    }
 }

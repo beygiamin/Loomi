@@ -239,3 +239,203 @@ fn is_supported_video_file(path: &Path) -> bool {
             .any(|supported| extension.eq_ignore_ascii_case(supported))
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use crate::{
+        library::LibraryRoot,
+        media::MediaType,
+        test_support::{
+            TempDir, SAMPLE_MOVIE_FILE_NAME, SAMPLE_TV_EPISODE_FILE_NAME,
+            TEST_MEDIA_ROOT_DIRECTORY_NAME, TEST_TV_SEASON_DIRECTORY_NAME,
+            TEST_TV_SHOW_DIRECTORY_NAME, TEST_TV_SHOW_TITLE,
+        },
+    };
+
+    use super::{scan_roots, tv_scan_outcome};
+
+    const NESTED_DIRECTORY_NAME: &str = "a-nested";
+    const NESTED_MKV_FILE_NAME: &str = "a-video.mkv";
+    const NESTED_M4V_FILE_NAME: &str = "b-video.m4v";
+    const NESTED_AVI_FILE_NAME: &str = "c-video.avi";
+    const NESTED_MPEG_FILE_NAME: &str = "d-video.mpeg";
+    const ROOT_MP4_FILE_NAME: &str = "z-video.MP4";
+    const UNSUPPORTED_FILE_NAME: &str = "notes.txt";
+    const MISSING_ROOT_DIRECTORY_NAME: &str = "missing-root";
+    const ROOT_VIDEO_CONTENTS: &[u8] = b"root video";
+    const NESTED_VIDEO_CONTENTS: &[u8] = b"nested video";
+    const EPISODE_CONTENTS: &[u8] = b"episode data";
+    const SEASON_NUMBER: u32 = 1;
+    const EPISODE_NUMBER: u32 = 2;
+    const TEST_LIBRARY_ROOT_ID: i64 = 1;
+    const MISSING_LIBRARY_ROOT_ID: i64 = 2;
+
+    #[test]
+    fn scans_supported_video_files_recursively_in_sorted_order() {
+        let temp_dir = TempDir::new().unwrap();
+        let root_path = temp_dir.path().join(TEST_MEDIA_ROOT_DIRECTORY_NAME);
+        temp_dir
+            .create_file(
+                Path::new(TEST_MEDIA_ROOT_DIRECTORY_NAME).join(ROOT_MP4_FILE_NAME),
+                ROOT_VIDEO_CONTENTS,
+            )
+            .unwrap();
+        temp_dir
+            .create_file(
+                Path::new(TEST_MEDIA_ROOT_DIRECTORY_NAME).join(UNSUPPORTED_FILE_NAME),
+                ROOT_VIDEO_CONTENTS,
+            )
+            .unwrap();
+        let nested_directory =
+            Path::new(TEST_MEDIA_ROOT_DIRECTORY_NAME).join(NESTED_DIRECTORY_NAME);
+        let nested_directory_path = temp_dir.path().join(&nested_directory);
+        for (file_name, contents) in [
+            (NESTED_MKV_FILE_NAME, NESTED_VIDEO_CONTENTS),
+            (NESTED_M4V_FILE_NAME, NESTED_VIDEO_CONTENTS),
+            (NESTED_AVI_FILE_NAME, NESTED_VIDEO_CONTENTS),
+            (NESTED_MPEG_FILE_NAME, NESTED_VIDEO_CONTENTS),
+        ] {
+            temp_dir
+                .create_file(nested_directory.join(file_name), contents)
+                .unwrap();
+        }
+        let scan = scan_roots(&[library_root(
+            &root_path,
+            TEST_LIBRARY_ROOT_ID,
+            MediaType::Movie,
+        )]);
+
+        let expected_files = vec![
+            (
+                nested_directory_path
+                    .join(NESTED_MKV_FILE_NAME)
+                    .to_string_lossy()
+                    .into_owned(),
+                NESTED_VIDEO_CONTENTS.len() as u64,
+            ),
+            (
+                nested_directory_path
+                    .join(NESTED_M4V_FILE_NAME)
+                    .to_string_lossy()
+                    .into_owned(),
+                NESTED_VIDEO_CONTENTS.len() as u64,
+            ),
+            (
+                nested_directory_path
+                    .join(NESTED_AVI_FILE_NAME)
+                    .to_string_lossy()
+                    .into_owned(),
+                NESTED_VIDEO_CONTENTS.len() as u64,
+            ),
+            (
+                nested_directory_path
+                    .join(NESTED_MPEG_FILE_NAME)
+                    .to_string_lossy()
+                    .into_owned(),
+                NESTED_VIDEO_CONTENTS.len() as u64,
+            ),
+            (
+                root_path
+                    .join(ROOT_MP4_FILE_NAME)
+                    .to_string_lossy()
+                    .into_owned(),
+                ROOT_VIDEO_CONTENTS.len() as u64,
+            ),
+        ];
+
+        assert_eq!(
+            scan.files
+                .iter()
+                .map(|file| (file.path.clone(), file.file_size_bytes))
+                .collect::<Vec<_>>(),
+            expected_files
+        );
+    }
+
+    #[test]
+    fn missing_roots_are_reported_without_marking_other_roots_incomplete() {
+        let temp_dir = TempDir::new().unwrap();
+        let valid_root_path = temp_dir.path().join(TEST_MEDIA_ROOT_DIRECTORY_NAME);
+        let missing_root_path = temp_dir.path().join(MISSING_ROOT_DIRECTORY_NAME);
+        temp_dir
+            .create_file(
+                Path::new(TEST_MEDIA_ROOT_DIRECTORY_NAME).join(SAMPLE_MOVIE_FILE_NAME),
+                ROOT_VIDEO_CONTENTS,
+            )
+            .unwrap();
+
+        let scan = scan_roots(&[
+            library_root(&valid_root_path, TEST_LIBRARY_ROOT_ID, MediaType::Movie),
+            library_root(
+                &missing_root_path,
+                MISSING_LIBRARY_ROOT_ID,
+                MediaType::Movie,
+            ),
+        ]);
+
+        assert_eq!(
+            scan.completed_root_keys,
+            vec![
+                crate::library::path::normalized_path(&valid_root_path)
+                    .unwrap()
+                    .1
+            ]
+        );
+        assert_eq!(scan.error_count, 1);
+        assert!(scan
+            .errors
+            .iter()
+            .any(|error| error.contains(&missing_root_path.to_string_lossy().to_string())));
+    }
+
+    #[test]
+    fn tv_scan_conversion_keeps_only_parsed_episode_metadata() {
+        let temp_dir = TempDir::new().unwrap();
+        let root_path = temp_dir.path().join(TEST_MEDIA_ROOT_DIRECTORY_NAME);
+        temp_dir
+            .create_file(
+                Path::new(TEST_MEDIA_ROOT_DIRECTORY_NAME)
+                    .join(TEST_TV_SHOW_DIRECTORY_NAME)
+                    .join(TEST_TV_SEASON_DIRECTORY_NAME)
+                    .join(SAMPLE_TV_EPISODE_FILE_NAME),
+                EPISODE_CONTENTS,
+            )
+            .unwrap();
+        temp_dir
+            .create_file(
+                Path::new(TEST_MEDIA_ROOT_DIRECTORY_NAME).join(SAMPLE_MOVIE_FILE_NAME),
+                ROOT_VIDEO_CONTENTS,
+            )
+            .unwrap();
+
+        let scan = scan_roots(&[library_root(
+            &root_path,
+            TEST_LIBRARY_ROOT_ID,
+            MediaType::TvShow,
+        )]);
+        let tv_scan = tv_scan_outcome(scan);
+
+        assert_eq!(
+            tv_scan
+                .episodes
+                .iter()
+                .map(|episode| (
+                    episode.show_title.as_str(),
+                    episode.season_number,
+                    episode.episode_number,
+                ))
+                .collect::<Vec<_>>(),
+            vec![(TEST_TV_SHOW_TITLE, SEASON_NUMBER, EPISODE_NUMBER)]
+        );
+    }
+
+    fn library_root(path: &Path, id: i64, media_type: MediaType) -> LibraryRoot {
+        LibraryRoot {
+            id,
+            path: path.to_string_lossy().into_owned(),
+            media_type,
+        }
+    }
+}

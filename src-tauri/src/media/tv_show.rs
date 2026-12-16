@@ -369,3 +369,296 @@ fn normalize_show_title(title: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::{
+        open_episode_file, parse_episode_path, Episode, EpisodeOpenError, Season, TvShowDetails,
+    };
+    use crate::{
+        media::{FileStatus, MediaFile},
+        test_support::{
+            TempDir, SAMPLE_TV_EPISODE_FILE_NAME, TEST_MEDIA_ROOT_DIRECTORY_NAME,
+            TEST_TV_SEASON_DIRECTORY_NAME, TEST_TV_SHOW_DIRECTORY_NAME, TEST_TV_SHOW_TITLE,
+        },
+    };
+
+    const TEST_SHOW_ID: i64 = 10;
+    const FIRST_SEASON_NUMBER: u32 = 1;
+    const SECOND_SEASON_NUMBER: u32 = 2;
+    const UNKNOWN_SEASON_NUMBER: u32 = 9;
+    const FIRST_EPISODE_ID: i64 = 101;
+    const SECOND_SEASON_EPISODE_ID: i64 = 201;
+    const FIRST_EPISODE_NUMBER: u32 = 1;
+    const SECOND_EPISODE_NUMBER: u32 = 2;
+    const UNKNOWN_EPISODE_NUMBER: u32 = 9;
+    const FIRST_FILE_ID: i64 = 1001;
+    const SECOND_FILE_ID: i64 = 1002;
+    const UNKNOWN_FILE_ID: i64 = 1099;
+    const TEST_FILE_SIZE_BYTES: u64 = 512;
+    const SHOW_TITLE: &str = "Example Show";
+    const EPISODE_TITLE: &str = "Example episode";
+    const FIRST_FILE_PATH: &str = "first-episode-file";
+    const SECOND_FILE_PATH: &str = "second-episode-file";
+    const UNKNOWN_FILE_PATH: &str = "missing-episode-file";
+    const X_FORMAT_EPISODE_FILE_NAME: &str = "Example_Show_2x03.mkv";
+    const X_FORMAT_EPISODE_NUMBER: u32 = 3;
+    const MALFORMED_EPISODE_FILE_NAME: &str = "The.Sample.Show.S01E.mkv";
+    const NON_EPISODE_FILE_NAME: &str = "The.Sample.Show.mkv";
+    const TITLELESS_EPISODE_FILE_NAME: &str = "S01E02.mkv";
+    const EPISODE_CONTENTS: &[u8] = b"episode contents";
+    const LAUNCH_FAILURE_MESSAGE: &str = "default player is unavailable";
+
+    #[test]
+    fn find_episode_selects_the_requested_season_and_rejects_absent_numbers() {
+        let show = test_show_details();
+        let selected_episode_id = show
+            .find_episode(SECOND_SEASON_NUMBER, FIRST_EPISODE_NUMBER)
+            .map(|episode| episode.id);
+        let absent_episode_id = show
+            .find_episode(FIRST_SEASON_NUMBER, UNKNOWN_EPISODE_NUMBER)
+            .map(|episode| episode.id);
+        let absent_season_episode_id = show
+            .find_episode(UNKNOWN_SEASON_NUMBER, FIRST_EPISODE_NUMBER)
+            .map(|episode| episode.id);
+
+        assert_eq!(
+            (
+                selected_episode_id,
+                absent_episode_id,
+                absent_season_episode_id,
+            ),
+            (Some(SECOND_SEASON_EPISODE_ID), None, None)
+        );
+    }
+
+    #[test]
+    fn episode_file_lookups_match_id_and_exact_path_and_reject_absent_values() {
+        let show = test_show_details();
+        let episode = show
+            .find_episode(FIRST_SEASON_NUMBER, FIRST_EPISODE_NUMBER)
+            .unwrap();
+        let selected_file_by_id = episode.find_file(SECOND_FILE_ID).map(|file| file.id);
+        let absent_file_by_id = episode.find_file(UNKNOWN_FILE_ID).map(|file| file.id);
+        let selected_file_by_path = episode
+            .find_file_by_path(SECOND_FILE_PATH)
+            .map(|file| file.id);
+        let absent_file_by_path = episode
+            .find_file_by_path(UNKNOWN_FILE_PATH)
+            .map(|file| file.id);
+
+        assert_eq!(
+            (
+                selected_file_by_id,
+                absent_file_by_id,
+                selected_file_by_path,
+                absent_file_by_path,
+            ),
+            (Some(SECOND_FILE_ID), None, Some(SECOND_FILE_ID), None,)
+        );
+    }
+
+    #[test]
+    fn episode_parser_handles_sxxexx_and_normalizes_the_title() {
+        let parsed = parse_episode_path(Path::new(SAMPLE_TV_EPISODE_FILE_NAME)).unwrap();
+
+        assert_eq!(
+            parsed,
+            (
+                TEST_TV_SHOW_TITLE.to_owned(),
+                FIRST_SEASON_NUMBER,
+                SECOND_EPISODE_NUMBER,
+            )
+        );
+    }
+
+    #[test]
+    fn episode_parser_handles_nxm_patterns_and_underscore_titles() {
+        let parsed = parse_episode_path(Path::new(X_FORMAT_EPISODE_FILE_NAME)).unwrap();
+
+        assert_eq!(
+            parsed,
+            (
+                SHOW_TITLE.to_owned(),
+                SECOND_SEASON_NUMBER,
+                X_FORMAT_EPISODE_NUMBER,
+            )
+        );
+    }
+
+    #[test]
+    fn episode_parser_rejects_malformed_and_non_episode_names() {
+        let parsed = [
+            parse_episode_path(Path::new(MALFORMED_EPISODE_FILE_NAME)),
+            parse_episode_path(Path::new(NON_EPISODE_FILE_NAME)),
+        ];
+
+        assert_eq!(parsed, [None, None]);
+    }
+
+    #[test]
+    fn episode_parser_falls_back_to_the_show_parent_folder() {
+        let path = Path::new(TEST_TV_SHOW_DIRECTORY_NAME)
+            .join(TEST_TV_SEASON_DIRECTORY_NAME)
+            .join(TITLELESS_EPISODE_FILE_NAME);
+
+        let parsed = parse_episode_path(&path).unwrap();
+
+        assert_eq!(
+            parsed,
+            (
+                TEST_TV_SHOW_TITLE.to_owned(),
+                FIRST_SEASON_NUMBER,
+                SECOND_EPISODE_NUMBER,
+            )
+        );
+    }
+
+    #[test]
+    fn existing_episode_files_are_passed_to_the_opener() {
+        let temp_dir = TempDir::new().unwrap();
+        let episode_path = create_episode_file(&temp_dir)
+            .to_string_lossy()
+            .into_owned();
+        let mut opened_paths = Vec::new();
+
+        let result = open_episode_file(&episode_path, |path| {
+            opened_paths.push(path.to_owned());
+            Ok(())
+        });
+
+        assert!(result.is_ok());
+        assert_eq!(opened_paths, vec![episode_path]);
+    }
+
+    #[test]
+    fn missing_episode_files_return_an_unavailable_error_without_opening() {
+        let temp_dir = TempDir::new().unwrap();
+        let missing_path = temp_dir
+            .path()
+            .join(episode_relative_path())
+            .to_string_lossy()
+            .into_owned();
+
+        let error = open_episode_file(&missing_path, |_| Err(LAUNCH_FAILURE_MESSAGE.to_owned()))
+            .unwrap_err();
+
+        assert!(matches!(
+            &error,
+            EpisodeOpenError::Missing { path } if path == &missing_path
+        ));
+        assert!(error.confirms_unavailable());
+    }
+
+    #[test]
+    fn episode_directories_return_a_non_file_error_without_opening() {
+        let temp_dir = TempDir::new().unwrap();
+        let directory_path = temp_dir
+            .create_dir(episode_relative_path())
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+
+        let error = open_episode_file(&directory_path, |_| Err(LAUNCH_FAILURE_MESSAGE.to_owned()))
+            .unwrap_err();
+
+        assert!(matches!(
+            &error,
+            EpisodeOpenError::NotAFile { path } if path == &directory_path
+        ));
+        assert!(error.confirms_unavailable());
+    }
+
+    #[test]
+    fn opener_failures_are_reported_with_the_original_path_and_message() {
+        let temp_dir = TempDir::new().unwrap();
+        let episode_path = create_episode_file(&temp_dir)
+            .to_string_lossy()
+            .into_owned();
+
+        let error = open_episode_file(&episode_path, |_| Err(LAUNCH_FAILURE_MESSAGE.to_owned()))
+            .unwrap_err();
+
+        assert!(matches!(
+            &error,
+            EpisodeOpenError::Launch { path, message }
+                if path == &episode_path && message == LAUNCH_FAILURE_MESSAGE
+        ));
+        assert!(!error.confirms_unavailable());
+    }
+
+    fn test_show_details() -> TvShowDetails {
+        TvShowDetails {
+            id: TEST_SHOW_ID,
+            title: SHOW_TITLE.to_owned(),
+            overview: None,
+            poster_path: None,
+            backdrop_path: None,
+            rating: None,
+            seasons: vec![
+                Season {
+                    season_number: FIRST_SEASON_NUMBER,
+                    episodes: vec![test_episode(
+                        FIRST_EPISODE_ID,
+                        FIRST_SEASON_NUMBER,
+                        FIRST_EPISODE_NUMBER,
+                        vec![
+                            test_media_file(FIRST_FILE_ID, FIRST_FILE_PATH),
+                            test_media_file(SECOND_FILE_ID, SECOND_FILE_PATH),
+                        ],
+                    )],
+                },
+                Season {
+                    season_number: SECOND_SEASON_NUMBER,
+                    episodes: vec![test_episode(
+                        SECOND_SEASON_EPISODE_ID,
+                        SECOND_SEASON_NUMBER,
+                        FIRST_EPISODE_NUMBER,
+                        Vec::new(),
+                    )],
+                },
+            ],
+        }
+    }
+
+    fn test_episode(
+        id: i64,
+        season_number: u32,
+        episode_number: u32,
+        files: Vec<MediaFile>,
+    ) -> Episode {
+        Episode {
+            id,
+            season_number,
+            episode_number,
+            title: EPISODE_TITLE.to_owned(),
+            overview: None,
+            files,
+        }
+    }
+
+    fn test_media_file(id: i64, path: &str) -> MediaFile {
+        MediaFile {
+            id,
+            path: path.to_owned(),
+            filename: SAMPLE_TV_EPISODE_FILE_NAME.to_owned(),
+            file_size_bytes: Some(TEST_FILE_SIZE_BYTES),
+            availability: FileStatus::Available,
+        }
+    }
+
+    fn episode_relative_path() -> std::path::PathBuf {
+        Path::new(TEST_MEDIA_ROOT_DIRECTORY_NAME)
+            .join(TEST_TV_SHOW_DIRECTORY_NAME)
+            .join(TEST_TV_SEASON_DIRECTORY_NAME)
+            .join(SAMPLE_TV_EPISODE_FILE_NAME)
+    }
+
+    fn create_episode_file(temp_dir: &TempDir) -> std::path::PathBuf {
+        temp_dir
+            .create_file(episode_relative_path(), EPISODE_CONTENTS)
+            .unwrap()
+    }
+}
