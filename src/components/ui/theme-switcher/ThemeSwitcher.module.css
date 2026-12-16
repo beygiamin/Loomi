@@ -1,0 +1,29 @@
+@reference "../../../styles/index.css";
+
+.sun,
+.moon {
+     width: 1.2rem;
+     height: 1.2rem;
+     transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.sun {
+     transform: scale(1) rotate(0deg);
+}
+
+.moon {
+     position: absolute;
+     transform: scale(0) rotate(90deg);
+}
+
+.screenReaderOnly {
+     @apply sr-only;
+}
+
+:global(.dark) .sun {
+     transform: scale(0) rotate(-90deg);
+}
+
+:global(.dark) .moon {
+     transform: scale(1) rotate(0deg);
+}

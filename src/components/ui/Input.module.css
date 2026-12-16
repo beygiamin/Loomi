@@ -1,0 +1,25 @@
+@reference "../../styles/index.css";
+
+.input {
+     @apply h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm;
+}
+
+.input::file-selector-button {
+     @apply inline-flex h-6 border-0 bg-transparent text-sm font-medium text-foreground;
+}
+
+.input:disabled {
+     background-color: color-mix(in oklab, var(--input), transparent 50%);
+}
+
+:global(.dark) .input {
+     background-color: color-mix(in oklab, var(--input), transparent 70%);
+}
+
+:global(.dark) .input:disabled {
+     background-color: color-mix(in oklab, var(--input), transparent 20%);
+}
+
+:global(.dark) .input[aria-invalid="true"] {
+     @apply border-destructive/50 ring-destructive/40;
+}

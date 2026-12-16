@@ -4,12 +4,18 @@ import { useEffect, useState } from "react";
 
 export type SystemTheme = "light" | "dark";
 
+/** Reads the current system color-scheme preference from the browser.
+ * @returns The system preference as light or dark.
+ */
 function getMediaTheme(): SystemTheme {
      return window.matchMedia("(prefers-color-scheme: dark)").matches
           ? "dark"
           : "light";
 }
 
+/** Tracks the operating system theme and updates when its preference changes.
+ * @returns The current system theme.
+ */
 export function useSystemTheme(): SystemTheme {
      const [systemTheme, setSystemTheme] = useState<SystemTheme>(getMediaTheme);
 
@@ -18,7 +24,14 @@ export function useSystemTheme(): SystemTheme {
           let unlisten: (() => void) | undefined;
           let disposed = false;
 
+          /** Subscribes to browser color-scheme changes.
+           * @returns A cleanup function that removes the media-query listener.
+           */
           const listenToMediaQuery = () => {
+               /** Updates hook state from a media-query change event.
+                * @param event - Browser event containing the current match state.
+                * @returns No value.
+                */
                const handleChange = (event: MediaQueryListEvent) => {
                     setSystemTheme(event.matches ? "dark" : "light");
                };
@@ -31,6 +44,9 @@ export function useSystemTheme(): SystemTheme {
           let unlistenMediaQuery: (() => void) | undefined;
 
           if (isTauri()) {
+               /** Subscribes to Tauri window theme changes and reads its initial theme.
+                * @returns A promise that settles after the listener is installed.
+                */
                const listenToTauriTheme = async () => {
                     const appWindow = getCurrentWindow();
                     const initialTheme = await appWindow.theme();

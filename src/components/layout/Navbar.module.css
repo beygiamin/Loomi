@@ -1,0 +1,46 @@
+@reference "../../styles/index.css";
+
+.navbar {
+     @apply flex items-center gap-2;
+     order: -1;
+}
+
+.desktopNavigation {
+     @apply hidden min-w-0 items-center;
+}
+
+.desktopList {
+     @apply flex flex-wrap justify-center gap-1;
+}
+
+.listItem {
+     @apply min-w-0;
+}
+
+.navLink {
+     @apply block min-w-0 wrap-break-word rounded-md text-start transition-colors hover:bg-muted hover:text-foreground;
+}
+
+.desktopLink {
+     @apply px-2 py-1.5 text-sm;
+}
+
+.activeLink {
+     @apply bg-accent text-accent-foreground;
+}
+
+.inactiveLink {
+     @apply text-muted-foreground;
+}
+
+@media (min-width: 64rem) {
+     .navbar {
+          justify-self: center;
+          order: 0;
+     }
+
+     .desktopNavigation {
+          @apply flex;
+     }
+
+}

@@ -15,7 +15,6 @@
           "loadingPage": "Loading page...",
           "somethingWentWrong": "Something went wrong.",
           "tryAgain": "Try again",
-          "footer": "Footer",
           "toggleTheme": "Toggle theme",
           "light": "Light",
           "dark": "Dark",
@@ -87,6 +86,7 @@
                "seasonOption": "Season {{number}}",
                "episodes": "Episodes",
                "episodeHeading": "Episode {{number}}: {{title}}",
+               "episodeHeadingGeneric": "Episode {{number}}",
                "noEpisodes": "No episodes were identified for this show.",
                "noFiles": "No media files are available for this episode."
           },

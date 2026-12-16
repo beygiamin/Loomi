@@ -1,34 +1,58 @@
 use serde::{Deserialize, Serialize};
 
-/// A local media file stored at one path.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MediaFile {
-    /// Stable database identifier for this file record.
     pub id: i64,
-    /// Normalized absolute path to the file.
     pub path: String,
-    /// File name at the end of [`Self::path`].
     pub filename: String,
-    /// File size in bytes, when known.
     pub file_size_bytes: Option<u64>,
-    /// Last persisted availability state.
     pub availability: FileStatus,
 }
 
-/// Whether the file at a [`MediaFile::path`] was last known to be accessible.
+impl MediaFile {
+    /// Checks whether the file was last recorded as available.
+    ///
+    /// # Returns
+    /// `true` when the availability state is [`FileStatus::Available`].
+    pub fn is_available(&self) -> bool {
+        self.availability == FileStatus::Available
+    }
+
+    /// Checks whether the file was last recorded as missing.
+    ///
+    /// # Returns
+    /// `true` when the availability state is [`FileStatus::Missing`].
+    pub fn is_missing(&self) -> bool {
+        self.availability == FileStatus::Missing
+    }
+
+    /// Finds a file by its stable identifier.
+    ///
+    /// # Arguments
+    /// * `files` - Collection to search.
+    /// * `id` - Identifier of the requested file.
+    ///
+    /// # Returns
+    /// A reference to the matching file, or `None` when no file matches.
+    pub fn find_by_id(files: &[Self], id: i64) -> Option<&Self> {
+        files.iter().find(|file| file.id == id)
+    }
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FileStatus {
-    /// The file was available during its last check.
     Available,
-    /// The file was confirmed missing during its last check.
     Missing,
-    /// The file's availability has not been determined.
     Unknown,
 }
 
 impl FileStatus {
+    /// Converts the availability state to its database representation.
+    ///
+    /// # Returns
+    /// The stable lowercase value stored in the database.
     pub(crate) fn as_database_value(self) -> &'static str {
         match self {
             Self::Available => "available",
@@ -37,6 +61,13 @@ impl FileStatus {
         }
     }
 
+    /// Parses a database availability value.
+    ///
+    /// # Arguments
+    /// * `value` - Stored availability string to parse.
+    ///
+    /// # Returns
+    /// The matching state, or `None` for an unsupported value.
     pub(crate) fn from_database_value(value: &str) -> Option<Self> {
         match value {
             "available" => Some(Self::Available),

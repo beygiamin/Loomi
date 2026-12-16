@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { MediaFileCard } from "@/features/media/components/MediaFileCard";
 import type { MediaFile } from "@/features/media/types";
+import styles from "./MovieGrid.module.css";
 
 type MovieGridProps = {
      files: MediaFile[];
@@ -18,7 +19,7 @@ export function MovieGrid({
      return (
           <ul
                aria-label={t("pages.movies.fileList")}
-               className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4"
+               className={styles.grid}
           >
                {files.map(file => (
                     <MediaFileCard

@@ -1,0 +1,77 @@
+@reference "../../../styles/index.css";
+
+.page {
+     @apply flex flex-col gap-6;
+}
+
+.controls {
+     @apply flex flex-col items-stretch gap-3;
+}
+
+.searchInput {
+     @apply w-full;
+}
+
+.scanButton {
+     @apply w-full;
+}
+
+.spinningIcon {
+     @apply animate-spin;
+}
+
+.emptyState.emptyState {
+     @apply items-start justify-start gap-0 border-0 p-0 text-start;
+}
+
+.emptyHeader.emptyHeader {
+     @apply items-start gap-0;
+}
+
+.emptyDescription.emptyDescription {
+     @apply text-start text-foreground;
+}
+
+.grid {
+     display: grid;
+     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+     gap: 1rem;
+}
+
+:global([data-slot="card"]).showCard {
+     @apply gap-0 rounded-lg border border-border bg-transparent py-4 shadow-none ring-0;
+}
+
+:global([data-slot="card-header"]).cardHeader {
+     @apply px-4;
+}
+
+:global([data-slot="card-title"]).cardTitle {
+     @apply text-sm font-medium;
+}
+
+.showLink {
+     @apply hover:text-primary;
+}
+
+:global([data-slot="card-content"]).cardContent {
+     @apply mt-2 px-4;
+}
+
+.overview {
+     @apply text-sm text-muted-foreground;
+}
+
+@media (min-width: 40rem) {
+     .controls {
+          @apply flex-row items-center;
+     }
+
+     .searchInput {
+          max-width: 24rem;
+     }
+
+     .scanButton {
+          width: auto;
+     }
+}

@@ -12,6 +12,14 @@
      @apply flex flex-col gap-2;
 }
 
+.mediaType {
+     @apply flex flex-col gap-3;
+}
+
+.mediaTypeTitle {
+     @apply text-sm font-semibold;
+}
+
 :global([data-slot="select-trigger"]).languageSelect {
      @apply mt-2 w-full max-w-xs;
 }
@@ -38,6 +46,22 @@
 
 .storageError {
      @apply flex flex-col items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3;
+}
+
+.storageErrorDescription {
+     @apply text-destructive;
+}
+
+.scanSummary {
+     @apply mt-2 text-sm text-muted-foreground;
+}
+
+.scanErrors {
+     @apply mt-1 flex flex-col gap-1;
+}
+
+.spacedError {
+     @apply mt-2;
 }
 
 @media (min-width: 40rem) {

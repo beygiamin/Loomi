@@ -3,8 +3,21 @@ import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button/Button";
+import {
+     Card,
+     CardContent,
+     CardHeader,
+     CardTitle,
+} from "@/components/ui/card";
+import {
+     Empty,
+     EmptyDescription,
+     EmptyHeader,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/Input";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
+import styles from "./TvShows.module.css";
+import typographyStyles from "@/styles/typography.module.css";
 
 export default function TvShows() {
      const { t } = useTranslation();
@@ -23,18 +36,19 @@ export default function TvShows() {
      }, [tvShows, search]);
 
      return (
-          <section className="flex flex-col gap-6">
-               <h1 className="type-page-title">{t("pages.tvShows.title")}</h1>
-               <div className="flex flex-wrap items-center gap-3">
+          <section className={styles.page}>
+               <h1 className={typographyStyles.pageTitle}>{t("pages.tvShows.title")}</h1>
+               <div className={styles.controls}>
                     <Input
                          aria-label={t("pages.tvShows.search")}
-                         className="max-w-sm"
+                         className={styles.searchInput}
                          onChange={event => setSearch(event.currentTarget.value)}
                          placeholder={t("pages.tvShows.searchPlaceholder")}
                          type="search"
                          value={search}
                     />
                     <Button
+                         className={styles.scanButton}
                          disabled={isScanning.tv_show}
                          onClick={() => void scanLibrary("tv_show")}
                          type="button"
@@ -42,7 +56,7 @@ export default function TvShows() {
                     >
                          <RefreshCw
                               className={
-                                   isScanning.tv_show ? "animate-spin" : undefined
+                                   isScanning.tv_show ? styles.spinningIcon : undefined
                               }
                               data-icon="inline-start"
                          />
@@ -52,7 +66,7 @@ export default function TvShows() {
                     </Button>
                </div>
                {scanError.tv_show && (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.tvShows.scanError")} {scanError.tv_show}
                     </p>
                )}
@@ -61,34 +75,51 @@ export default function TvShows() {
                          {t("pages.tvShows.loading")}
                     </p>
                ) : loadError.tv_show ? (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.tvShows.loadError")} {loadError.tv_show}
                     </p>
                ) : tvShows.length === 0 ? (
-                    <p>{t("pages.tvShows.empty")}</p>
+                    <Empty className={styles.emptyState}>
+                         <EmptyHeader className={styles.emptyHeader}>
+                              <EmptyDescription className={styles.emptyDescription}>
+                                   {t("pages.tvShows.empty")}
+                              </EmptyDescription>
+                         </EmptyHeader>
+                    </Empty>
                ) : matchingShows.length === 0 ? (
-                    <p>{t("pages.tvShows.noSearchResults")}</p>
+                    <Empty className={styles.emptyState}>
+                         <EmptyHeader className={styles.emptyHeader}>
+                              <EmptyDescription className={styles.emptyDescription}>
+                                   {t("pages.tvShows.noSearchResults")}
+                              </EmptyDescription>
+                         </EmptyHeader>
+                    </Empty>
                ) : (
                     <ul
                          aria-label={t("pages.tvShows.list")}
-                         className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4"
+                         className={styles.grid}
                     >
                          {matchingShows.map(show => (
-                              <li
-                                   className="rounded-lg border border-border p-4"
-                                   key={show.id}
-                              >
-                                   <Link
-                                        className="font-medium hover:text-primary"
-                                        to={`/tv-shows/${show.id}`}
-                                   >
-                                        {show.title}
-                                   </Link>
-                                   {show.overview && (
-                                        <p className="mt-2 text-sm text-muted-foreground">
-                                             {show.overview}
-                                        </p>
-                                   )}
+                              <li key={show.id}>
+                                   <Card className={styles.showCard}>
+                                        <CardHeader className={styles.cardHeader}>
+                                             <CardTitle className={styles.cardTitle}>
+                                                  <Link
+                                                       className={styles.showLink}
+                                                       to={`/tv-shows/${show.id}`}
+                                                  >
+                                                       {show.title}
+                                                  </Link>
+                                             </CardTitle>
+                                        </CardHeader>
+                                        {show.overview && (
+                                             <CardContent className={styles.cardContent}>
+                                                  <p className={styles.overview}>
+                                                       {show.overview}
+                                                  </p>
+                                             </CardContent>
+                                        )}
+                                   </Card>
                               </li>
                          ))}
                     </ul>

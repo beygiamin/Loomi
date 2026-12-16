@@ -5,21 +5,9 @@ import {
 } from "react-router-dom";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button/Button";
 import { AppShell } from "@/components/layout/AppShell";
-
-function RouteLoadingFallback() {
-     const { t } = useTranslation();
-
-     return (
-          <div
-               aria-live="polite"
-               className="layout-loading-state"
-               role="status"
-          >
-               {t("common.loadingPage")}
-          </div>
-     );
-}
+import styles from "@/styles/layout.module.css";
 
 function RouteErrorFallback() {
      const error = useRouteError();
@@ -32,19 +20,20 @@ function RouteErrorFallback() {
      return (
           <div
                aria-live="assertive"
-               className="layout-error-screen"
+               className={styles.errorScreen}
                role="alert"
           >
-               <h1 className="text-lg font-semibold">
+               <h1 className={styles.errorTitle}>
                     {t("common.somethingWentWrong")}
                </h1>
-               <button
-                    className="layout-error-action"
+               <Button
+                    className={styles.errorAction}
                     onClick={() => window.location.reload()}
                     type="button"
+                    variant="outline"
                >
                     {t("common.tryAgain")}
-               </button>
+               </Button>
           </div>
      );
 }
@@ -53,7 +42,6 @@ const router = createHashRouter([
      {
           path: "/",
           element: <AppShell />,
-          HydrateFallback: RouteLoadingFallback,
           children: [
                {
                     index: true,

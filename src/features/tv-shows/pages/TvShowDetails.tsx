@@ -1,16 +1,31 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
+import {
+     Card,
+     CardContent,
+     CardHeader,
+} from "@/components/ui/card";
+import {
+     Select,
+     SelectContent,
+     SelectGroup,
+     SelectItem,
+     SelectTrigger,
+     SelectValue,
+} from "@/components/ui/Select";
 import { MediaFileCard } from "@/features/media/components/MediaFileCard";
 import { useMediaLibrary } from "@/features/media/MediaLibraryProvider";
 import type { TvShowDetails as TvShowDetailsModel } from "@/features/media/types";
+import { getEpisodeTitle } from "@/features/tv-shows/utils/getEpisodeTitle";
+import styles from "./TvShowDetails.module.css";
+import typographyStyles from "@/styles/typography.module.css";
 
 export default function TvShowDetails() {
      const { id } = useParams<{ id: string }>();
-     const { t } = useTranslation();
-     const { refreshMedia } = useMediaLibrary();
+     const { t, i18n } = useTranslation();
+     const { refreshMedia, getTvShow, openTvEpisodeFile } = useMediaLibrary();
      const [show, setShow] = useState<TvShowDetailsModel | null>(null);
      const [isLoading, setIsLoading] = useState(true);
      const [loadError, setLoadError] = useState<string | null>(null);
@@ -32,11 +47,13 @@ export default function TvShowDetails() {
                };
           }
 
-          void invoke<TvShowDetailsModel | null>("get_tv_show", { id: showId })
+          void getTvShow(showId)
                .then(result => {
                     if (isMounted) {
                          setShow(result);
-                         setSelectedSeason(result?.seasons[0]?.seasonNumber ?? null);
+                         setSelectedSeason(
+                              result?.getSeasons()[0]?.seasonNumber ?? null,
+                         );
                     }
                })
                .catch(error => {
@@ -54,14 +71,19 @@ export default function TvShowDetails() {
           return () => {
                isMounted = false;
           };
-     }, [showId]);
+     }, [getTvShow, showId]);
 
+     /** Opens an episode file and refreshes availability after a failed launch.
+      * @param path - Path of the episode file to open.
+      * @param fileId - Library identifier used to show the pending state.
+      * @returns A promise that settles after the open attempt and refresh.
+      */
      async function openFile(path: string, fileId: number) {
           setLaunchError(null);
           setOpeningFileId(fileId);
 
           try {
-               await invoke("open_tv_episode_file", { path });
+               await openTvEpisodeFile(path);
           } catch (error) {
                console.error(`Unable to launch TV episode file '${path}':`, error);
                setLaunchError(String(error));
@@ -71,26 +93,34 @@ export default function TvShowDetails() {
           }
      }
 
-     const season = show?.seasons.find(
-          item => item.seasonNumber === selectedSeason,
-     );
+     const season =
+          selectedSeason === null
+               ? undefined
+               : show?.findSeason(selectedSeason);
+     const seasons =
+          show?.getSeasons().map(item => ({
+               value: item.seasonNumber,
+               label: t("pages.tvShowDetails.seasonOption", {
+                    number: item.seasonNumber,
+               }),
+          })) ?? [];
 
      return (
-          <section className="flex flex-col gap-6">
-               <div className="flex flex-col gap-4">
+          <section className={styles.page}>
+               <div className={styles.header}>
                     <Link
-                         className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                         className={styles.backLink}
                          to="/tv-shows"
                     >
                          <ArrowLeft aria-hidden="true" />
                          {t("pages.tvShowDetails.backToShows")}
                     </Link>
-                    <h1 className="type-page-title">
+                    <h1 className={typographyStyles.pageTitle}>
                          {show?.title ?? t("pages.tvShowDetails.title")}
                     </h1>
                </div>
                {launchError && (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.tvShowDetails.launchError")} {launchError}
                     </p>
                )}
@@ -99,120 +129,126 @@ export default function TvShowDetails() {
                          {t("pages.tvShowDetails.loading")}
                     </p>
                ) : loadError ? (
-                    <p aria-live="assertive" className="type-error" role="alert">
+                    <p aria-live="assertive" className={typographyStyles.error} role="alert">
                          {t("pages.tvShowDetails.loadError")} {loadError}
                     </p>
                ) : show ? (
-                    <div className="flex flex-col gap-6">
+                    <div className={styles.showDetails}>
                          {show.overview && (
-                              <p className="text-muted-foreground">
+                              <p className={styles.overview}>
                                    {show.overview}
                               </p>
                          )}
-                         {show.seasons.length === 0 ? (
+                         {show.getSeasons().length === 0 ? (
                               <p>{t("pages.tvShowDetails.noEpisodes")}</p>
                          ) : (
                               <>
-                                   <div className="flex flex-col gap-2">
+                                   <div className={styles.seasonSelect}>
                                         <label
-                                             className="type-field-label"
+                                             className={typographyStyles.fieldLabel}
                                              htmlFor="season"
                                         >
                                              {t("pages.tvShowDetails.season")}
                                         </label>
-                                        <select
-                                             className="w-fit rounded-md border border-border bg-background px-3 py-2"
-                                             id="season"
-                                             onChange={event =>
+                                        <Select
+                                             items={seasons}
+                                             onValueChange={value =>
                                                   setSelectedSeason(
-                                                       Number(event.currentTarget.value),
+                                                       value === null
+                                                            ? null
+                                                            : Number(value),
                                                   )
                                              }
-                                             value={selectedSeason ?? ""}
+                                             value={selectedSeason}
                                         >
-                                             {show.seasons.map(item => (
-                                                  <option
-                                                       key={item.seasonNumber}
-                                                       value={item.seasonNumber}
-                                                  >
-                                                       {t(
-                                                            "pages.tvShowDetails.seasonOption",
-                                                            {
-                                                                 number:
-                                                                      item.seasonNumber,
-                                                            },
-                                                       )}
-                                                  </option>
-                                             ))}
-                                        </select>
+                                             <SelectTrigger
+                                                  className={styles.selectTrigger}
+                                                  id="season"
+                                             >
+                                                  <SelectValue />
+                                             </SelectTrigger>
+                                             <SelectContent align="start">
+                                                  <SelectGroup>
+                                                       {seasons.map(item => (
+                                                            <SelectItem
+                                                                 key={item.value}
+                                                                 value={item.value}
+                                                            >
+                                                                 {item.label}
+                                                            </SelectItem>
+                                                       ))}
+                                                  </SelectGroup>
+                                             </SelectContent>
+                                        </Select>
                                    </div>
                                    <ul
                                         aria-label={t(
                                              "pages.tvShowDetails.episodes",
                                         )}
-                                        className="flex flex-col gap-4"
+                                        className={styles.episodeList}
                                    >
-                                        {season?.episodes.map(episode => (
-                                             <li
-                                                  className="rounded-lg border border-border p-4"
-                                                  key={episode.id}
-                                             >
-                                                  <h2 className="font-semibold">
-                                                       {t(
-                                                            "pages.tvShowDetails.episodeHeading",
-                                                            {
-                                                                 number:
-                                                                      episode.episodeNumber,
-                                                                 title: episode.title,
-                                                            },
-                                                       )}
-                                                  </h2>
-                                                  {episode.overview && (
-                                                       <p className="mt-1 text-sm text-muted-foreground">
-                                                            {episode.overview}
-                                                       </p>
-                                                  )}
-                                                  {episode.files.length === 0 ? (
-                                                       <p className="mt-3 text-sm text-muted-foreground">
-                                                            {t(
-                                                                 "pages.tvShowDetails.noFiles",
+                                        {season?.getEpisodes().map(episode => (
+                                             <li key={episode.id}>
+                                                  <Card className={styles.episodeCard}>
+                                                       <CardHeader className={styles.episodeHeader}>
+                                                            <h2 className={styles.episodeTitle}>
+                                                                 {getEpisodeTitle(
+                                                                      episode,
+                                                                      i18n.resolvedLanguage ??
+                                                                           i18n.language,
+                                                                 )}
+                                                            </h2>
+                                                            {episode.overview && (
+                                                                 <p className={styles.episodeOverview}>
+                                                                      {episode.overview}
+                                                                 </p>
                                                             )}
-                                                       </p>
-                                                  ) : (
-                                                       <ul className="mt-3 flex flex-col gap-3">
-                                                            {episode.files.map(
-                                                                 file => (
-                                                                      <MediaFileCard
-                                                                           availabilityLabel={t(
-                                                                                `pages.tvShows.availability.${file.availability}`,
-                                                                           )}
-                                                                           file={file}
-                                                                           isDisabled={
-                                                                                openingFileId !==
-                                                                                null
-                                                                           }
-                                                                           isOpening={
-                                                                                openingFileId ===
-                                                                                file.id
-                                                                           }
-                                                                           key={file.id}
-                                                                           onOpen={() =>
-                                                                                void openFile(
-                                                                                     file.path,
-                                                                                     file.id,
-                                                                                )
-                                                                           }
-                                                                           openLabel={t(
-                                                                                "pages.tvShows.open",
-                                                                           )}
-                                                                           openingLabel={t(
-                                                                                "pages.tvShows.opening",
-                                                                           )}
-                                                                      />
-                                                                 ),
+                                                       </CardHeader>
+                                                       <CardContent className={styles.episodeContent}>
+                                                            {episode.getFiles().length ===
+                                                            0 ? (
+                                                                 <p className={styles.noFiles}>
+                                                                      {t(
+                                                                           "pages.tvShowDetails.noFiles",
+                                                                      )}
+                                                                 </p>
+                                                            ) : (
+                                                                 <ul className={styles.fileList}>
+                                                                      {episode.getFiles().map(
+                                                                           file => (
+                                                                                <MediaFileCard
+                                                                                     availabilityLabel={t(
+                                                                                          `pages.tvShows.availability.${file.availability}`,
+                                                                                     )}
+                                                                                     file={file}
+                                                                                     isDisabled={
+                                                                                          openingFileId !==
+                                                                                          null
+                                                                                     }
+                                                                                     isOpening={
+                                                                                          openingFileId ===
+                                                                                          file.id
+                                                                                     }
+                                                                                     key={file.id}
+                                                                                     onOpen={() =>
+                                                                                          void openFile(
+                                                                                               file.path,
+                                                                                               file.id,
+                                                                                          )
+                                                                                     }
+                                                                                     openLabel={t(
+                                                                                          "pages.tvShows.open",
+                                                                                     )}
+                                                                                     openingLabel={t(
+                                                                                          "pages.tvShows.opening",
+                                                                                     )}
+                                                                                />
+                                                                           ),
+                                                                      )}
+                                                                 </ul>
                                                             )}
-                                                       </ul>
-                                                  )}
+                                                       </CardContent>
+                                                  </Card>
                                              </li>
                                         ))}
                                    </ul>

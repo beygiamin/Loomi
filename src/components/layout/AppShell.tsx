@@ -1,29 +1,14 @@
-import { Outlet, useNavigation } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import { Footer } from "@/components/layout/Footer";
+import { Outlet } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
+import styles from "@/styles/layout.module.css";
 
 export function AppShell() {
-     const navigation = useNavigation();
-     const { t } = useTranslation();
-
      return (
-          <div className="flex min-h-svh flex-col bg-background text-foreground">
+          <div className={styles.appShell}>
                <Header />
-               <main className="layout-container layout-page flex-1">
-                    {navigation.state === "loading" ? (
-                         <div
-                              aria-live="polite"
-                              className="layout-loading-state"
-                              role="status"
-                         >
-                              {t("common.loadingPage")}
-                         </div>
-                    ) : (
-                         <Outlet />
-                    )}
+               <main className={`${styles.container} ${styles.main}`}>
+                    <Outlet />
                </main>
-               <Footer />
           </div>
      );
 }

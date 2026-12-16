@@ -1,0 +1,81 @@
+@reference "../../styles/index.css";
+
+.card {
+     --card-spacing: 1rem;
+     @apply flex flex-col overflow-hidden rounded-xl bg-card text-sm text-card-foreground ring-1 ring-foreground/10;
+     gap: var(--card-spacing);
+     padding-block: var(--card-spacing);
+}
+
+.card[data-size="sm"] {
+     --card-spacing: 0.75rem;
+}
+
+.card:has([data-slot="card-footer"]) {
+     padding-bottom: 0;
+}
+
+.card:has(> img:first-child) {
+     padding-top: 0;
+}
+
+.card :global(img:first-child) {
+     border-start-start-radius: inherit;
+     border-start-end-radius: inherit;
+}
+
+.card :global(img:last-child) {
+     border-end-start-radius: inherit;
+     border-end-end-radius: inherit;
+}
+
+.header {
+     display: grid;
+     grid-auto-rows: min-content;
+     align-items: start;
+     gap: 0.25rem;
+     padding-inline: var(--card-spacing);
+     border-start-start-radius: 0.75rem;
+     border-start-end-radius: 0.75rem;
+}
+
+.header:has([data-slot="card-action"]) {
+     grid-template-columns: 1fr auto;
+}
+
+.header:has([data-slot="card-description"]) {
+     grid-template-rows: auto auto;
+}
+
+.header:has(.border-b) {
+     padding-bottom: var(--card-spacing);
+}
+
+.title {
+     @apply text-base leading-snug font-medium;
+}
+
+.card[data-size="sm"] .title {
+     @apply text-sm;
+}
+
+.description {
+     @apply text-sm text-muted-foreground;
+}
+
+.action {
+     grid-column: 2;
+     grid-row: span 2 / span 2;
+     grid-row-start: 1;
+     align-self: start;
+     justify-self: end;
+}
+
+.content {
+     padding-inline: var(--card-spacing);
+}
+
+.footer {
+     @apply flex items-center rounded-b-xl border-t bg-muted/50;
+     padding: var(--card-spacing);
+}

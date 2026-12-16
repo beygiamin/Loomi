@@ -36,6 +36,10 @@ export function ThemeProvider({
           root.style.colorScheme = resolvedTheme;
      }, [theme, systemTheme]);
 
+     /** Saves the selected theme and updates the provider state.
+      * @param nextTheme - Theme preference to apply and persist.
+      * @returns No value.
+      */
      const setTheme = (nextTheme: Theme) => {
           localStorage.setItem(storageKey, nextTheme);
           setThemeState(nextTheme);

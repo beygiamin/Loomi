@@ -1,0 +1,55 @@
+@reference "../../../styles/index.css";
+
+.page {
+     @apply flex flex-col gap-6;
+}
+
+.header {
+     @apply flex flex-col gap-4;
+}
+
+.backLink {
+     @apply flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground;
+}
+
+.showDetails {
+     @apply flex flex-col gap-6;
+}
+
+.overview {
+     @apply text-muted-foreground;
+}
+
+.seasonSelect {
+     @apply flex flex-col gap-2;
+}
+
+.selectTrigger {
+     width: fit-content;
+}
+
+.episodeList {
+     @apply flex flex-col gap-4;
+}
+
+:global([data-slot="card"]).episodeCard {
+     @apply gap-4 rounded-lg border border-border bg-transparent py-4 shadow-none ring-0;
+}
+
+:global([data-slot="card-header"]).episodeHeader,
+:global([data-slot="card-content"]).episodeContent {
+     @apply px-4;
+}
+
+.episodeTitle {
+     @apply font-semibold;
+}
+
+.episodeOverview,
+.noFiles {
+     @apply text-sm text-muted-foreground;
+}
+
+.fileList {
+     @apply flex flex-col gap-3;
+}

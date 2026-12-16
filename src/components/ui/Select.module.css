@@ -1,0 +1,150 @@
+@reference "../../styles/index.css";
+
+.group {
+     scroll-margin-block: 0.25rem;
+     padding: 0.25rem;
+}
+
+.value {
+     @apply flex flex-1 text-start;
+}
+
+.trigger {
+     @apply flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pe-2 ps-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none;
+}
+
+.trigger[data-size="default"] {
+     height: 2rem;
+}
+
+.trigger[data-size="sm"] {
+     height: 1.75rem;
+     border-radius: min(var(--radius-md), 10px);
+}
+
+.trigger:focus-visible {
+     @apply border-ring ring-3 ring-ring/50;
+}
+
+.trigger:disabled {
+     cursor: not-allowed;
+     opacity: 0.5;
+}
+
+.trigger[aria-invalid="true"] {
+     @apply border-destructive ring-3 ring-destructive/20;
+}
+
+.trigger[data-placeholder] {
+     @apply text-muted-foreground;
+}
+
+.trigger > [data-slot="select-value"] {
+     @apply flex items-center gap-1.5;
+     display: -webkit-box;
+     -webkit-box-orient: vertical;
+     -webkit-line-clamp: 1;
+     overflow: hidden;
+}
+
+.trigger svg {
+     pointer-events: none;
+     flex-shrink: 0;
+     width: 1rem;
+     height: 1rem;
+}
+
+.triggerIcon {
+     @apply text-muted-foreground;
+}
+
+.positioner {
+     position: relative;
+     z-index: 50;
+     isolation: isolate;
+}
+
+.content {
+     @apply relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10;
+     transform-origin: var(--transform-origin);
+     transition-duration: 100ms;
+}
+
+.content[data-open] {
+     animation: select-enter 100ms ease-out;
+}
+
+.content[data-closed] {
+     animation: select-exit 100ms ease-in;
+}
+
+.label {
+     @apply px-1.5 py-1 text-xs text-muted-foreground;
+}
+
+.item {
+     @apply relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pe-8 ps-1.5 text-sm outline-none select-none;
+}
+
+.item:focus {
+     @apply bg-accent text-accent-foreground;
+}
+
+.item[data-disabled] {
+     pointer-events: none;
+     opacity: 0.5;
+}
+
+.item svg {
+     pointer-events: none;
+     flex-shrink: 0;
+     width: 1rem;
+     height: 1rem;
+}
+
+.itemText {
+     @apply flex flex-1 shrink-0 gap-2 whitespace-nowrap;
+}
+
+.itemIndicator {
+     @apply pointer-events-none absolute inset-e-2 flex size-4 items-center justify-center;
+}
+
+.itemCheckIcon {
+     pointer-events: none;
+}
+
+.separator {
+     @apply pointer-events-none -mx-1 my-1 h-px bg-border;
+}
+
+.scrollButton {
+     @apply z-10 flex w-full cursor-default items-center justify-center bg-popover py-1;
+}
+
+.scrollButton svg {
+     width: 1rem;
+     height: 1rem;
+}
+
+:global(.dark) .trigger {
+     @apply bg-input/30;
+}
+
+:global(.dark) .trigger:hover {
+     @apply bg-input/50;
+}
+
+:global(.dark) .trigger[aria-invalid="true"] {
+     @apply border-destructive/50 ring-destructive/40;
+}
+
+@keyframes select-enter {
+     from { opacity: 0; transform: scale(0.95); }
+     to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes select-exit {
+     from { opacity: 1; transform: scale(1); }
+     to { opacity: 0; transform: scale(0.95); }
+}

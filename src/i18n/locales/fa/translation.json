@@ -15,7 +15,6 @@
           "loadingPage": "در حال بارگذاری صفحه...",
           "somethingWentWrong": "مشکلی پیش آمد.",
           "tryAgain": "تلاش دوباره",
-          "footer": "پاورقی",
           "toggleTheme": "تغییر پوسته",
           "light": "روشن",
           "dark": "تیره",
@@ -87,6 +86,7 @@
                "seasonOption": "فصل {{number}}",
                "episodes": "قسمت‌ها",
                "episodeHeading": "قسمت {{number}}: {{title}}",
+               "episodeHeadingGeneric": "قسمت {{number}}",
                "noEpisodes": "قسمتی برای این سریال شناسایی نشد.",
                "noFiles": "فایلی برای این قسمت در دسترس نیست."
           },

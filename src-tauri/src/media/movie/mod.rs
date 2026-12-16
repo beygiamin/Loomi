@@ -1,5 +1,3 @@
-//! Film identities and path-specific local movie file records.
-
 mod film;
 mod open;
 

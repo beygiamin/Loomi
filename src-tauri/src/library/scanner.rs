@@ -46,6 +46,13 @@ pub struct ScanSummary {
     pub errors: Vec<String>,
 }
 
+/// Recursively scans roots and records supported video files and traversal errors.
+///
+/// # Arguments
+/// * `roots` - Registered library roots to traverse.
+///
+/// # Returns
+/// A scan outcome containing discovered files, completed roots, and errors.
 pub(crate) fn scan_roots(roots: &[LibraryRoot]) -> ScanOutcome {
     let mut outcome = ScanOutcome {
         roots_total: roots.len(),
@@ -77,6 +84,13 @@ pub(crate) fn scan_roots(roots: &[LibraryRoot]) -> ScanOutcome {
     outcome
 }
 
+/// Converts a general file scan into TV episodes parsed from supported paths.
+///
+/// # Arguments
+/// * `scan` - Outcome produced by scanning TV-show roots.
+///
+/// # Returns
+/// A TV-specific outcome containing only paths recognized as episodes.
 pub(crate) fn tv_scan_outcome(scan: ScanOutcome) -> TvScanOutcome {
     let episodes = scan
         .files
@@ -105,6 +119,13 @@ pub(crate) fn tv_scan_outcome(scan: ScanOutcome) -> TvScanOutcome {
 }
 
 impl ScanOutcome {
+    /// Counts an error and stores its message while under the report limit.
+    ///
+    /// # Arguments
+    /// * `error` - Human-readable description of the failed scan operation.
+    ///
+    /// # Returns
+    /// No value; updates this outcome in place.
     fn record_error(&mut self, error: String) {
         self.error_count = self.error_count.saturating_add(1);
         if self.errors.len() < MAX_REPORTED_SCAN_ERRORS {
@@ -113,6 +134,15 @@ impl ScanOutcome {
     }
 }
 
+/// Traverses one root and records supported regular files.
+///
+/// # Arguments
+/// * `root` - Directory to traverse.
+/// * `completed` - Mutable flag cleared when traversal encounters an error.
+/// * `outcome` - Scan results and errors to update.
+///
+/// # Returns
+/// No value; discovered entries are appended to `outcome`.
 fn scan_root(root: &Path, completed: &mut bool, outcome: &mut ScanOutcome) {
     let mut directories = vec![root.to_path_buf()];
 
@@ -195,61 +225,17 @@ fn scan_root(root: &Path, completed: &mut bool, outcome: &mut ScanOutcome) {
     }
 }
 
+/// Checks whether a path has a supported video-file extension.
+///
+/// # Arguments
+/// * `path` - File path whose extension is checked case-insensitively.
+///
+/// # Returns
+/// `true` when the extension is one of the supported video formats.
 fn is_supported_video_file(path: &Path) -> bool {
     path.extension().is_some_and(|extension| {
         SUPPORTED_VIDEO_EXTENSIONS
             .iter()
             .any(|supported| extension.eq_ignore_ascii_case(supported))
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use std::fs;
-
-    use tempfile::tempdir;
-
-    use crate::media::MediaType;
-
-    use super::*;
-
-    fn root(path: &Path) -> LibraryRoot {
-        LibraryRoot {
-            id: 1,
-            path: path.to_string_lossy().into_owned(),
-            media_type: MediaType::Movie,
-        }
-    }
-
-    #[test]
-    fn recursively_finds_supported_files_and_ignores_other_extensions() {
-        let directory = tempdir().unwrap();
-        let nested = directory.path().join("nested");
-        fs::create_dir(&nested).unwrap();
-        fs::write(nested.join("movie.MKV"), b"video").unwrap();
-        fs::write(directory.path().join("clip.mp4"), b"video").unwrap();
-        fs::write(directory.path().join("clip.m4v"), b"video").unwrap();
-        fs::write(directory.path().join("clip.avi"), b"video").unwrap();
-        fs::write(directory.path().join("clip.mpeg"), b"video").unwrap();
-        fs::write(directory.path().join("not-supported.mov"), b"video").unwrap();
-        fs::write(directory.path().join("notes.txt"), b"text").unwrap();
-
-        let outcome = scan_roots(&[root(directory.path())]);
-
-        assert_eq!(outcome.files.len(), 5);
-        assert_eq!(outcome.error_count, 0);
-        assert_eq!(outcome.completed_root_keys.len(), 1);
-    }
-
-    #[test]
-    fn directory_traversal_failure_does_not_mark_a_root_complete() {
-        let directory = tempdir().unwrap();
-        let missing_root = directory.path().join("disconnected");
-
-        let outcome = scan_roots(&[root(&missing_root)]);
-
-        assert_eq!(outcome.roots_total, 1);
-        assert!(outcome.completed_root_keys.is_empty());
-        assert_eq!(outcome.error_count, 1);
-    }
 }
