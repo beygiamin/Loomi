@@ -1,7 +1,5 @@
 mod library;
 pub mod media;
-#[cfg(test)]
-mod test_support;
 
 use crate::media::{
     movie::open_movie_file as validate_and_open_movie_file,
